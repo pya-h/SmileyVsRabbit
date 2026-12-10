@@ -1,0 +1,6 @@
+/extract-stickers/
+/love-bite-api/storage/*.sqlite*
+/love-bite-api/storage/*.db*
+*.log
+.DS_Store
+Thumbs.db
