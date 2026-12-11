@@ -170,6 +170,18 @@ export class GameWorld {
         this.heldKeys.delete(code);
     }
 
+    setVirtualKey(code, pressed) {
+        if (!code) {
+            return;
+        }
+        if (pressed) {
+            this.sfx.unlock();
+            this.heldKeys.add(code);
+        } else {
+            this.heldKeys.delete(code);
+        }
+    }
+
     triggerLocalAction(actionId, estServerNowMs) {
         if (!this.localPlayer || !this.partnerPlayer) {
             return;
@@ -308,7 +320,7 @@ export class GameWorld {
     }
 
     render(ctx, estServerNowMs, clientNowMs = performance.now()) {
-        ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        ctx.clearRect(-2400, -2400, LOGICAL_WIDTH + 4800, LOGICAL_HEIGHT + 4800);
 
         if (!this.localPlayer || !this.partnerPlayer) {
             this.stage.drawBackdrop(ctx);

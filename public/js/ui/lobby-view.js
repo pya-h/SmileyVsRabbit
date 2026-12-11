@@ -102,7 +102,7 @@ export class LobbyView {
         this.registerEl?.classList.remove('is-hidden');
         this.lobbyEl?.classList.add('is-hidden');
         this._startWelcomeBanner();
-        setTimeout(() => this.nameInputEl?.focus(), 0);
+        setTimeout(() => this.nameInputEl?.focus({ preventScroll: true }), 0);
     }
 
     showLobby() {

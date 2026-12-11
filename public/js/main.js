@@ -46,6 +46,13 @@ class LoveBitesApp {
         this.hudView = new HudView({
             onActionClick: (actionId) => this.handleHudAction(actionId),
             onEmoteClick: (emoteId) => this.handleHudEmote(emoteId),
+            onMoveHoldChange: (code, pressed) => {
+                if (this.screen === APP_SCREEN.PLAYING) {
+                    this.world.setVirtualKey(code, pressed);
+                } else {
+                    this.world.setVirtualKey(code, false);
+                }
+            },
             onToggleMute: () => this.world.sfx.toggleMute(),
             onLeaveMatch: () => this.handleLeaveMatch(),
         });
@@ -193,11 +200,13 @@ class LoveBitesApp {
 
         window.addEventListener('blur', () => {
             this.world.clearHeldKeys();
+            this.hudView.clearTouchPadState();
         });
 
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 this.world.clearHeldKeys();
+                this.hudView.clearTouchPadState();
             }
         });
     }

@@ -56,6 +56,7 @@ export class HudView {
         this.pingBadgeEl = document.getElementById('hud-ping-badge');
         this.dockToggleBtnEl = document.getElementById('hud-dock-toggle-btn');
         this.bottomBarEl = document.getElementById('hud-bottom-bar');
+        this.touchPadEl = document.getElementById('hud-touch-pad');
         this.muteBtnEl = document.getElementById('hud-mute-btn');
         this.leaveBtnEl = document.getElementById('hud-leave-btn');
         this.actionButtonsEl = document.getElementById('hud-action-buttons');
@@ -162,6 +163,8 @@ export class HudView {
             this.dockToggleBtnEl.blur();
         });
 
+        this._bindTouchPad();
+
         this.muteBtnEl?.addEventListener('click', () => {
             const muted = this.handlers.onToggleMute?.();
             this.setMuted(Boolean(muted));
@@ -177,6 +180,69 @@ export class HudView {
                 this.leaveBtnEl.blur();
             }
         });
+    }
+
+    _bindTouchPad() {
+        const btns = this.touchPadEl?.querySelectorAll('[data-move-code]');
+        if (!btns || !btns.length) {
+            return;
+        }
+        for (const btn of btns) {
+            const code = btn.dataset.moveCode;
+            const activePointers = new Set();
+
+            const releaseAll = () => {
+                if (activePointers.size === 0) {
+                    return;
+                }
+                activePointers.clear();
+                btn.classList.remove('is-pressed');
+                this.handlers.onMoveHoldChange?.(code, false);
+            };
+
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                if (btn.setPointerCapture) {
+                    try {
+                        btn.setPointerCapture(e.pointerId);
+                    } catch {
+                        // ignore unsupported synthetic pointer capture
+                    }
+                }
+                const wasEmpty = activePointers.size === 0;
+                activePointers.add(e.pointerId);
+                btn.classList.add('is-pressed');
+                if (wasEmpty) {
+                    this.handlers.onMoveHoldChange?.(code, true);
+                }
+            });
+
+            const releasePointer = (e) => {
+                if (!activePointers.delete(e.pointerId)) {
+                    return;
+                }
+                if (activePointers.size === 0) {
+                    btn.classList.remove('is-pressed');
+                    this.handlers.onMoveHoldChange?.(code, false);
+                }
+            };
+
+            btn.addEventListener('pointerup', releasePointer);
+            btn.addEventListener('pointercancel', releasePointer);
+            btn.addEventListener('lostpointercapture', releaseAll);
+            btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+    }
+
+    clearTouchPadState() {
+        const btns = this.touchPadEl?.querySelectorAll('[data-move-code].is-pressed');
+        if (!btns) {
+            return;
+        }
+        for (const btn of btns) {
+            btn.classList.remove('is-pressed');
+            this.handlers.onMoveHoldChange?.(btn.dataset.moveCode, false);
+        }
     }
 
     pulseControl(kind, id) {
@@ -196,6 +262,7 @@ export class HudView {
     }
 
     hide() {
+        this.clearTouchPadState();
         this.hudEl?.classList.add('is-hidden');
         this.hudEl?.setAttribute('aria-hidden', 'true');
     }
@@ -245,7 +312,13 @@ export class HudView {
             return;
         }
         this.lastInReach = inReach;
-        const msg = inReach ? 'IN REACH! Press Numpad / Space!' : 'Walk closer to bump!';
+        const isCompact = typeof window !== 'undefined' && window.matchMedia && (
+            window.matchMedia('(max-width: 820px)').matches
+            || window.matchMedia('(pointer: coarse)').matches
+        );
+        const msg = inReach
+            ? (isCompact ? 'IN REACH! Tap a bump!' : 'IN REACH! Press Numpad / Space!')
+            : 'Walk closer to bump!';
         if (this.reachTextEl) {
             this.reachTextEl.textContent = msg;
         } else if (this.reachBadgeEl) {

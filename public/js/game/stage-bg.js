@@ -71,12 +71,15 @@ export class StageBackground {
     }
 
     drawBackdrop(ctx) {
-        const bleed = 80;
-        const sky = ctx.createLinearGradient(0, -bleed, 0, LOGICAL_HEIGHT * 0.45);
+        const bleed = 1400;
+        ctx.fillStyle = PALETTE.SKY_TOP;
+        ctx.fillRect(-bleed, -bleed, LOGICAL_WIDTH + bleed * 2, bleed + 6);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT * 0.45);
         sky.addColorStop(0, PALETTE.SKY_TOP);
         sky.addColorStop(1, PALETTE.SKY_BOTTOM);
         ctx.fillStyle = sky;
-        ctx.fillRect(-bleed, -bleed, LOGICAL_WIDTH + bleed * 2, LOGICAL_HEIGHT * 0.46 + bleed);
+        ctx.fillRect(-bleed, 0, LOGICAL_WIDTH + bleed * 2, LOGICAL_HEIGHT * 0.48);
 
         // pastel rainbow ribbon peeking behind distant rolling hills
         this.drawPastelRainbow(ctx, 455, 290);
@@ -123,7 +126,7 @@ export class StageBackground {
 
         // walkable 2.5D meadow floor band
         const meadowTopY = LOGICAL_HEIGHT * PLAYFIELD_BOUNDS.MIN_Y - 36;
-        const meadowGrad = ctx.createLinearGradient(0, meadowTopY, 0, LOGICAL_HEIGHT + bleed);
+        const meadowGrad = ctx.createLinearGradient(0, meadowTopY, 0, LOGICAL_HEIGHT);
         meadowGrad.addColorStop(0, PALETTE.MEADOW_TOP);
         meadowGrad.addColorStop(1, PALETTE.MEADOW_BOTTOM);
         ctx.fillStyle = meadowGrad;
@@ -134,6 +137,10 @@ export class StageBackground {
         ctx.lineTo(-bleed, LOGICAL_HEIGHT + bleed);
         ctx.closePath();
         ctx.fill();
+
+        // extend lower meadow cleanly on tall portrait viewports below 720px logical floor
+        ctx.fillStyle = PALETTE.MEADOW_BOTTOM;
+        ctx.fillRect(-bleed, LOGICAL_HEIGHT - 2, LOGICAL_WIDTH + bleed * 2, bleed + 4);
 
         // soft sun-dappled pastel lawn patches keeping center crisp for characters
         ctx.save();

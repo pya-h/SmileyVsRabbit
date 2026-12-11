@@ -50,6 +50,7 @@ import { ActionDirector, COUPLED_REGISTRY } from '../../public/js/actions/action
 import { evaluateSoloEmote } from '../../public/js/actions/emotes.js';
 import { SfxEngine, synthesizeLibrarySamples } from '../../public/js/engine/sfx.js';
 import { StageBackground } from '../../public/js/game/stage-bg.js';
+import { GameWorld } from '../../public/js/game/world.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -380,4 +381,31 @@ test('SfxEngine synthesizes finite, non-silent PCM cartoon foley and honors mute
     sfx.setMuted(true);
     assert.equal(sfx.isMuted(), true);
     assert.equal(sfx.playBuffer('bonk'), false, 'Muted SFX refuses buffer playback');
+});
+
+test('GameWorld supports virtual touch D-pad movement and full-bleed stage clearing', () => {
+    const world = new GameWorld();
+    world.setPlayersFromServer(
+        { id: 1, name: 'Bunny', characterChoice: 'rabbit', x: 0.35, y: 0.6, vx: 0, vy: 0, facing: 1 },
+        { id: 2, name: 'Smooch', characterChoice: 'smiley', x: 0.72, y: 0.6, vx: 0, vy: 0, facing: -1 },
+        { id: 9, state: 'PLAYING', activeAction: null, actionSeq: 0, clashSeq: 0 },
+        1000,
+        100,
+    );
+
+    const startX = world.localPlayer.x;
+    world.setVirtualKey('ArrowRight', true);
+    for (let i = 0; i < 10; i++) {
+        world.step(1 / 60, 1000 + i * 16);
+    }
+    assert.ok(world.localPlayer.x > startX, 'Touch D-Pad right advances character position');
+    assert.equal(world.localPlayer.facing, 1);
+
+    world.setVirtualKey('ArrowRight', false);
+    assert.equal(world.heldKeys.has('ArrowRight'), false);
+
+    const ctx = createMockCanvasCtx();
+    world.render(ctx, 1200, 300);
+    const clearOp = ctx.ops.find((op) => op[0] === 'clearRect');
+    assert.ok(clearOp && clearOp[1][0] < 0 && clearOp[1][2] > LOGICAL_WIDTH, 'Render clears extended bleed region for mobile aspect ratios');
 });
