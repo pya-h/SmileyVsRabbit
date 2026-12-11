@@ -49,12 +49,13 @@ export class StageBackground {
     }
 
     drawBackdrop(ctx) {
-        // soft pastel sky
-        const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT * 0.44);
+        // bleed sky/meadow past logical frame so screen shake never exposes outer void
+        const bleed = 80;
+        const sky = ctx.createLinearGradient(0, -bleed, 0, LOGICAL_HEIGHT * 0.44);
         sky.addColorStop(0, PALETTE.SKY_TOP);
         sky.addColorStop(1, PALETTE.SKY_BOTTOM);
         ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT * 0.44);
+        ctx.fillRect(-bleed, -bleed, LOGICAL_WIDTH + bleed * 2, LOGICAL_HEIGHT * 0.44 + bleed);
 
         this.drawCloud(ctx, 180 + Math.sin(this.timeSec * 0.14) * 24, 92, 1.0);
         this.drawCloud(ctx, 640 + Math.cos(this.timeSec * 0.11) * 32, 68, 0.82);
@@ -63,25 +64,25 @@ export class StageBackground {
         // far rolling hills
         ctx.fillStyle = PALETTE.HILL_FAR;
         ctx.beginPath();
-        ctx.moveTo(0, 290);
+        ctx.moveTo(-bleed, 290);
         ctx.quadraticCurveTo(280, 210, 620, 268);
-        ctx.quadraticCurveTo(960, 200, LOGICAL_WIDTH, 272);
-        ctx.lineTo(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-        ctx.lineTo(0, LOGICAL_HEIGHT);
+        ctx.quadraticCurveTo(960, 200, LOGICAL_WIDTH + bleed, 272);
+        ctx.lineTo(LOGICAL_WIDTH + bleed, LOGICAL_HEIGHT + bleed);
+        ctx.lineTo(-bleed, LOGICAL_HEIGHT + bleed);
         ctx.closePath();
         ctx.fill();
 
         // walkable 2.5D meadow floor band
         const meadowTopY = LOGICAL_HEIGHT * PLAYFIELD_BOUNDS.MIN_Y - 36;
-        const meadowGrad = ctx.createLinearGradient(0, meadowTopY, 0, LOGICAL_HEIGHT);
+        const meadowGrad = ctx.createLinearGradient(0, meadowTopY, 0, LOGICAL_HEIGHT + bleed);
         meadowGrad.addColorStop(0, PALETTE.MEADOW_TOP);
         meadowGrad.addColorStop(1, PALETTE.MEADOW_BOTTOM);
         ctx.fillStyle = meadowGrad;
         ctx.beginPath();
-        ctx.moveTo(0, meadowTopY + 12);
-        ctx.quadraticCurveTo(LOGICAL_WIDTH * 0.5, meadowTopY - 22, LOGICAL_WIDTH, meadowTopY + 14);
-        ctx.lineTo(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-        ctx.lineTo(0, LOGICAL_HEIGHT);
+        ctx.moveTo(-bleed, meadowTopY + 12);
+        ctx.quadraticCurveTo(LOGICAL_WIDTH * 0.5, meadowTopY - 22, LOGICAL_WIDTH + bleed, meadowTopY + 14);
+        ctx.lineTo(LOGICAL_WIDTH + bleed, LOGICAL_HEIGHT + bleed);
+        ctx.lineTo(-bleed, LOGICAL_HEIGHT + bleed);
         ctx.closePath();
         ctx.fill();
 
@@ -89,8 +90,8 @@ export class StageBackground {
         ctx.strokeStyle = 'rgba(130, 188, 132, 0.42)';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(0, meadowTopY + 12);
-        ctx.quadraticCurveTo(LOGICAL_WIDTH * 0.5, meadowTopY - 22, LOGICAL_WIDTH, meadowTopY + 14);
+        ctx.moveTo(-bleed, meadowTopY + 12);
+        ctx.quadraticCurveTo(LOGICAL_WIDTH * 0.5, meadowTopY - 22, LOGICAL_WIDTH + bleed, meadowTopY + 14);
         ctx.stroke();
 
         for (const [nx, ny] of DAISY_SPOTS) {

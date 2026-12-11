@@ -31,6 +31,7 @@ export const SWALLOW_ACTION = {
         const wobble = stuffedPhase ? Math.sin(windowT(t, 0.42, 0.72) * Math.PI * 4) : 0;
 
         const attackerPose = {
+            zBias: t < 0.30 ? 0 : 2,
             relX: stuffedPhase ? lerp(-24, 0, clamp(windowT(t, 0.40, 0.48), 0, 1)) : lerp(-56, -24, openJaw) * (1 - settle) + -56 * settle,
             offsetY: stuffedPhase ? Math.abs(wobble) * -6 : 0,
             rotation: wobble * 0.08,
@@ -57,7 +58,8 @@ export const SWALLOW_ACTION = {
         if (t < 0.24) {
             const cower = easeInOutCubic(windowT(t, 0.08, 0.24));
             defenderPose = {
-                relX: lerp(56, 36, cower),
+                zBias: 2,
+                relX: lerp(56, 46, cower),
                 rotation: 0.1 * cower,
                 expression: cower > 0.4 ? (ctx.defenderKind === 'smiley' ? 'shock_sweat' : 'shock') : 'idle',
                 armL: { dx: -36, dy: -52 },
@@ -65,7 +67,8 @@ export const SWALLOW_ACTION = {
             };
         } else if (t < 0.42) {
             defenderPose = {
-                relX: lerp(36, -6, diveIn),
+                zBias: 1,
+                relX: lerp(46, -6, diveIn),
                 offsetY: -Math.sin(diveIn * Math.PI) * 32 - diveIn * 24,
                 rotation: -diveIn * 1.15,
                 scaleX: lerp(1, 0.26, diveIn),
@@ -74,11 +77,13 @@ export const SWALLOW_ACTION = {
             };
         } else if (t < 0.72) {
             defenderPose = {
+                zBias: 0,
                 visible: false,
                 relX: 0,
             };
         } else {
             defenderPose = {
+                zBias: 2,
                 relX: lerp(14, 56, clamp(popOut, 0, 1)),
                 offsetY: -Math.sin(clamp(windowT(t, 0.72, 0.94), 0, 1) * Math.PI) * 44,
                 scaleX: lerp(0.55, 1, clamp(popOut, 0, 1)),

@@ -101,9 +101,10 @@ final class MatchService
 
             $partnerId = MatchStore::partnerIdFor($matchRow, $callerId);
             $partner = $partnerId !== null ? MatchStore::findPlayerById($tx, $partnerId) : null;
-            if (!is_array($partner)) {
+            $staleCutoff = $nowMs - (int) $this->config['active_match_ttl_ms'];
+            if (!is_array($partner) || (int) $partner['last_seen_ms'] < $staleCutoff) {
                 MatchStore::endMatchAndResetPlayers($tx, $matchId, $nowMs);
-                throw new HttpException(409, 'PARTNER_LEFT', 'Partner left the match.');
+                throw new HttpException(409, 'PARTNER_LEFT', 'Partner left or timed out.');
             }
 
             if ((string) ($partner['character_choice'] ?? '') === $character) {

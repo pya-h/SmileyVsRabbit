@@ -45,6 +45,7 @@ export class GameWorld {
         this.localEmote = null;
         this.localEmoteUntilMs = 0;
         this.lastSyncedSnapshot = null;
+        this.lastRenderClientMs = 0;
 
         this.onActionRequested = null;
         this.onEmoteRequested = null;
@@ -59,9 +60,20 @@ export class GameWorld {
         this.localEmote = null;
         this.localEmoteUntilMs = 0;
         this.lastSyncedSnapshot = null;
+        this.lastRenderClientMs = 0;
     }
 
-    setPlayersFromServer(localData, partnerData, matchData, estServerNowMs) {
+    clearHeldKeys() {
+        this.heldKeys.clear();
+    }
+
+    setPlayersFromServer(
+        localData,
+        partnerData,
+        matchData,
+        estServerNowMs,
+        clientNowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+    ) {
         if (!localData || !partnerData) {
             return;
         }
@@ -121,7 +133,7 @@ export class GameWorld {
         this.lastSyncedSnapshot = matchData;
         const localDecor = this.decoratePlayer(this.localPlayer, 0);
         const partnerDecor = this.decoratePlayer(this.partnerPlayer, 0);
-        this.director.applyServerMatchState(matchData, localDecor, partnerDecor, estServerNowMs);
+        this.director.applyServerMatchState(matchData, localDecor, partnerDecor, estServerNowMs, clientNowMs);
     }
 
     handleKeyDown(code, estServerNowMs) {
@@ -136,14 +148,22 @@ export class GameWorld {
 
         const emoteId = findEmoteByKeyCode(code);
         if (emoteId && this.localPlayer) {
-            this.localEmote = emoteId;
-            this.localEmoteUntilMs = estServerNowMs + 1400;
-            this.localPlayer.emote = emoteId;
-            this.localPlayer.emoteUntilMs = this.localEmoteUntilMs;
-            this.onEmoteRequested?.(emoteId);
+            this.triggerLocalEmote(emoteId, estServerNowMs);
             return true;
         }
         return false;
+    }
+
+    triggerLocalEmote(emoteId, estServerNowMs) {
+        if (!this.localPlayer) {
+            return;
+        }
+        this.sfx.unlock();
+        this.localEmote = emoteId;
+        this.localEmoteUntilMs = estServerNowMs + 1400;
+        this.localPlayer.emote = emoteId;
+        this.localPlayer.emoteUntilMs = this.localEmoteUntilMs;
+        this.onEmoteRequested?.(emoteId);
     }
 
     handleKeyUp(code) {
@@ -214,7 +234,12 @@ export class GameWorld {
 
         const isCoupledLocked = Boolean(this.director.activeCoupled && estServerNowMs < this.director.activeCoupled.endsMs);
 
-        if (!isCoupledLocked) {
+        if (isCoupledLocked) {
+            this.localPlayer.vx = 0;
+            this.localPlayer.vy = 0;
+            this.partnerPlayer.vx = 0;
+            this.partnerPlayer.vy = 0;
+        } else {
             const moveVec = this.readMovementVector();
             const targetVx = moveVec.x * MOVEMENT_PHYSICS.SPEED_X;
             const targetVy = moveVec.y * MOVEMENT_PHYSICS.SPEED_Y;
@@ -287,7 +312,11 @@ export class GameWorld {
             worldScale: CHARACTER_BASE_SCALE,
         });
 
-        this.camera.update(1 / 60, evalResult.cameraFocus, evalResult.cameraZoom);
+        const renderDt = this.lastRenderClientMs > 0
+            ? clamp((clientNowMs - this.lastRenderClientMs) / 1000, 1 / 240, 0.05)
+            : 1 / 60;
+        this.lastRenderClientMs = clientNowMs;
+        this.camera.update(renderDt, evalResult.cameraFocus, evalResult.cameraZoom);
 
         ctx.save();
         this.camera.applyTransform(ctx);
@@ -311,7 +340,13 @@ export class GameWorld {
             const charKind = playersById.get(id).character;
             renderables.push({ id, charKind, entry });
         }
-        renderables.sort((a, b) => a.entry.worldY - b.entry.worldY);
+        renderables.sort((a, b) => {
+            const dy = a.entry.worldY - b.entry.worldY;
+            if (Math.abs(dy) > 0.001) {
+                return dy;
+            }
+            return (a.entry.zBias ?? 0) - (b.entry.zBias ?? 0);
+        });
 
         for (const item of renderables) {
             const lift = -(item.entry.pose.offsetY || 0);

@@ -27,11 +27,12 @@ export const BITE_ACTION = {
             // Spoiled Rabbit #01: rabbit unhinges jaw over smiley's calm-shocked dome
             const chompMorph = clamp(windowT(t, 0.14, 0.32) * (1 - depart), 0, 1);
             const attackerPose = {
+                zBias: 2,
                 relX: lerp(-56, -34, active),
                 relY: -2 * active,
-                offsetY: -24 * active - Math.sin(windowT(t, 0.12, 0.32) * Math.PI) * 14,
-                rotation: 0.18 * active,
-                headRot: 0.14 * active + chewClench * 0.07,
+                offsetY: -34 * active - Math.sin(windowT(t, 0.12, 0.32) * Math.PI) * 14,
+                rotation: 0.22 * active,
+                headRot: 0.16 * active + chewClench * 0.08,
                 morph: { wide_chomp: chompMorph },
                 expression: chompMorph > 0.35 ? 'chomp_teeth' : 'idle',
                 armL: { dx: -26, dy: -26 },
@@ -39,11 +40,12 @@ export const BITE_ACTION = {
             };
 
             const defenderPose = {
-                relX: lerp(56, 24, active),
-                offsetY: 4 * active,
+                zBias: 0,
+                relX: lerp(56, 22, active),
+                offsetY: 6 * active,
                 scaleY: 1 - chewClench * 0.06,
                 scaleX: 1 + chewClench * 0.05,
-                lookX: 2,
+                lookX: 4,
                 expression: active > 0.35 ? 'shock_sweat' : 'idle',
                 armL: { dx: -24, dy: -16 },
                 armR: { dx: 24, dy: -16 },
@@ -54,14 +56,16 @@ export const BITE_ACTION = {
 
         // RaniRabbit #054: smiley leans in and latches onto rabbit's plump pink cheek
         const attackerPose = {
-            relX: lerp(-56, -34, active) + chewClench * 4,
+            zBias: 2,
+            relX: lerp(-56, -30, active) + chewClench * 4,
             rotation: 0.1 * active,
             expression: active > 0.32 ? 'chomp_latch' : 'idle',
             armR: { dx: lerp(32, 44, active), dy: lerp(-28, -44, active) },
         };
 
         const defenderPose = {
-            relX: lerp(56, 32, active),
+            zBias: 0,
+            relX: lerp(56, 34, active),
             rotation: -0.1 * active - chewClench * 0.05,
             expression: active > 0.32 ? 'squint_pain' : 'idle',
             cheekIndentSide: 1,

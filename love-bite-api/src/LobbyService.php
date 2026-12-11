@@ -100,10 +100,10 @@ final class LobbyService
         $nowMs = Clock::nowMs();
 
         return $this->database->withImmediateTransaction(function (PDO $tx) use ($token, $nowMs): array {
-            MatchStore::reapStaleSessions($tx, $this->config, $nowMs);
             $player = MatchStore::authenticate($tx, $token);
             $playerId = (int) $player['id'];
             MatchStore::touchPlayer($tx, $playerId, $nowMs);
+            MatchStore::reapStaleSessions($tx, $this->config, $nowMs);
             return $this->buildLobbySnapshot($tx, $playerId, $nowMs);
         });
     }
@@ -156,10 +156,10 @@ final class LobbyService
         $nowMs = Clock::nowMs();
 
         return $this->database->withImmediateTransaction(function (PDO $tx) use ($token, $nowMs): array {
-            MatchStore::reapStaleSessions($tx, $this->config, $nowMs);
             $player = MatchStore::authenticate($tx, $token);
             $playerId = (int) $player['id'];
             MatchStore::touchPlayer($tx, $playerId, $nowMs);
+            MatchStore::reapStaleSessions($tx, $this->config, $nowMs);
             return $this->buildLobbySnapshot($tx, $playerId, $nowMs);
         });
     }

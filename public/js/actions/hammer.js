@@ -38,17 +38,19 @@ export const HAMMER_ACTION = {
         const active = approach * (1 - settle);
 
         const attackerPose = {
+            zBias: 0,
             relX: lerp(-56, -54, active),
             offsetY: t < 0.32 ? -Math.sin(windowT(t, 0.04, 0.28) * Math.PI) * 24 : 0,
             rotation: t < 0.24 ? -0.14 * windup : 0.14 * (1 - settle),
             expression: t >= 0.34 && t <= 0.8 ? 'happy' : 'idle',
             armR: t < 0.24
-                ? { dx: 18, dy: -84 }
-                : { dx: 44, dy: -54 },
+                ? { dx: 20, dy: -84 }
+                : { dx: 32, dy: -66 },
             armL: { dx: -26, dy: -26 },
         };
 
         const defenderPose = {
+            zBias: 1,
             relX: lerp(56, 40, active),
             morph: { pancake_squashed_dome: clamp(squashWeight, 0, 1) },
             headY: 22 * clamp(squashWeight, 0, 1),
@@ -75,20 +77,20 @@ export const HAMMER_ACTION = {
                     c.save();
                     c.globalAlpha = clamp(malletAlpha, 0, 1);
                     const malletX = t < 0.22
-                        ? lerp(-42, -32, windup)
+                        ? lerp(-36, -24, windup)
                         : t < 0.35
-                            ? lerp(-32, 36, swing)
-                            : 36;
+                            ? lerp(-24, 34, swing)
+                            : 34;
                     const malletY = t < 0.22
                         ? lerp(-146, -158, windup)
                         : t < 0.35
-                            ? lerp(-158, -86, swing)
-                            : -86;
+                            ? lerp(-158, -98, swing)
+                            : -98;
                     const malletAngle = t < 0.22
                         ? lerp(-0.5, -0.8, windup)
                         : t < 0.35
-                            ? lerp(-0.8, 1.42, swing)
-                            : 1.42;
+                            ? lerp(-0.8, -1.48, swing)
+                            : -1.48;
                     drawCarrotMallet(c, malletX, malletY, malletAngle, 0.90, inkW * 0.94);
                     c.restore();
                 }

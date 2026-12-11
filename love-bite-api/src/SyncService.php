@@ -162,9 +162,10 @@ final class SyncService
     }
 
     /**
+     * @param array<string, mixed> $telemetry
      * @return array<string, mixed>
      */
-    public function triggerAction(string $token, string $actionId, ?int $clientPressMs): array
+    public function triggerAction(string $token, string $actionId, ?int $clientPressMs, array $telemetry = []): array
     {
         $spec = ActionCatalog::coupledAction($actionId);
         if ($spec === null) {
@@ -173,7 +174,7 @@ final class SyncService
 
         $nowMs = Clock::nowMs();
 
-        return $this->database->withImmediateTransaction(function (PDO $tx) use ($token, $actionId, $spec, $clientPressMs, $nowMs): array {
+        return $this->database->withImmediateTransaction(function (PDO $tx) use ($token, $actionId, $spec, $clientPressMs, $telemetry, $nowMs): array {
             $caller = MatchStore::authenticate($tx, $token);
             $callerId = (int) $caller['id'];
             MatchStore::touchPlayer($tx, $callerId, $nowMs);
@@ -198,6 +199,11 @@ final class SyncService
             }
 
             $matchRow = $this->expireFinishedAction($tx, $matchRow, $nowMs);
+
+            // apply step-bounded caller position sent alongside the action so walk-up punches do not lag-whiff
+            if ($matchRow['active_action'] === null) {
+                $caller = $this->applyBoundedActionPosition($tx, $caller, $telemetry);
+            }
 
             $dx = abs((float) $caller['x'] - (float) $partner['x']);
             $dy = abs((float) $caller['y'] - (float) $partner['y']);
@@ -352,6 +358,52 @@ final class SyncService
         $stmt = $tx->prepare('UPDATE players SET facing = :facing, vx = 0.0, vy = 0.0 WHERE id = :id');
         $stmt->execute([':facing' => $callerFacing, ':id' => (int) $caller['id']]);
         $stmt->execute([':facing' => $partnerFacing, ':id' => (int) $partner['id']]);
+    }
+
+    /**
+     * @param array<string, mixed> $caller
+     * @param array<string, mixed> $telemetry
+     * @return array<string, mixed>
+     */
+    private function applyBoundedActionPosition(PDO $tx, array $caller, array $telemetry): array
+    {
+        if (!isset($telemetry['x']) && !isset($telemetry['y']) && !isset($telemetry['facing'])) {
+            return $caller;
+        }
+
+        $prevX = (float) $caller['x'];
+        $prevY = (float) $caller['y'];
+        $delta = ActionCatalog::MAX_ACTION_STEP_DELTA;
+
+        $nextX = $prevX;
+        if (isset($telemetry['x']) && is_numeric($telemetry['x'])) {
+            $clampedBound = ActionCatalog::clamp((float) $telemetry['x'], ActionCatalog::MIN_X, ActionCatalog::MAX_X);
+            $nextX = ActionCatalog::clamp($clampedBound, $prevX - $delta, $prevX + $delta);
+        }
+
+        $nextY = $prevY;
+        if (isset($telemetry['y']) && is_numeric($telemetry['y'])) {
+            $clampedBound = ActionCatalog::clamp((float) $telemetry['y'], ActionCatalog::MIN_Y, ActionCatalog::MAX_Y);
+            $nextY = ActionCatalog::clamp($clampedBound, $prevY - $delta, $prevY + $delta);
+        }
+
+        $nextFacing = (int) $caller['facing'];
+        if (isset($telemetry['facing']) && is_numeric($telemetry['facing'])) {
+            $nextFacing = ((int) $telemetry['facing']) < 0 ? -1 : 1;
+        }
+
+        $tx->prepare('UPDATE players SET x = :x, y = :y, facing = :facing WHERE id = :id')
+            ->execute([
+                ':x' => $nextX,
+                ':y' => $nextY,
+                ':facing' => $nextFacing,
+                ':id' => (int) $caller['id'],
+            ]);
+
+        $caller['x'] = $nextX;
+        $caller['y'] = $nextY;
+        $caller['facing'] = $nextFacing;
+        return $caller;
     }
 
     /**

@@ -26,15 +26,17 @@ export const PINCH_ACTION = {
             const stretch = clamp(pullWave * easeInOutCubic(windowT(t, 0.20, 0.32)) + snapElastic * 0.35, 0, 1);
 
             const attackerPose = {
-                relX: lerp(-56, -24, active) - stretch * 8,
+                zBias: 2,
+                relX: lerp(-56, -26, active) - stretch * 6,
                 rotation: -0.1 * stretch,
                 expression: 'idle',
-                armR: { dx: lerp(30, 76, active), dy: lerp(-28, -56, active) },
+                armR: { dx: lerp(30, 82, active), dy: lerp(-28, -56, active) },
                 armL: { dx: lerp(-30, -24, active), dy: -28 },
             };
 
             const defenderPose = {
-                relX: lerp(56, 22, active),
+                zBias: 0,
+                relX: lerp(56, 20, active),
                 flipFacing: -1,
                 rotation: 0.06 * stretch,
                 morph: { cheek_pinched_stretch: stretch },
@@ -62,6 +64,7 @@ export const PINCH_ACTION = {
             : 0;
 
         const attackerPose = {
+            zBias: 0,
             relX: lerp(-56, -12, active),
             relY: -8 * active,
             offsetY: -22 * active,
@@ -71,6 +74,7 @@ export const PINCH_ACTION = {
         };
 
         const defenderPose = {
+            zBias: 2,
             relX: lerp(56, 18, active),
             relY: 2 * active,
             morph: { melted_puddle: melt },

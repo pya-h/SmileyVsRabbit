@@ -42,6 +42,7 @@ export const HIT_ACTION = {
 
         const isUpperSwing = hitWave >= 0;
         const attackerPose = {
+            zBias: 2,
             relX: lerp(-56, -42, active),
             rotation: (0.12 + strike * 0.08) * active,
             expression: active > 0.3 ? 'happy' : 'idle',
@@ -54,6 +55,7 @@ export const HIT_ACTION = {
         };
 
         const defenderPose = {
+            zBias: 0,
             relX: lerp(56, 36, active) + strike * 7,
             rotation: -0.1 * active - strike * 0.08,
             headRot: -strike * 0.12,

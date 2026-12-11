@@ -48,6 +48,7 @@ final class Router
                 $this->requireToken($token),
                 $this->requireString($body, 'actionId'),
                 $this->optionalInt($body, 'clientPressMs'),
+                $body,
             ),
             default => $this->throwRouteError($route, $method),
         };

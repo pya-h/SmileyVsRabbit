@@ -25,9 +25,9 @@ const HEAD_SHAPES = Object.freeze({
     ],
     cheek_pinched_stretch: [
         bezierNode(-4, -46, -15, 0, 15, 0),
-        bezierNode(36, -32, -14, -12, 18, 12),
-        bezierNode(110, 8, -12, -13, -12, 13),
-        bezierNode(50, 36, 22, -6, -20, 8),
+        bezierNode(38, -32, -14, -12, 18, 10),
+        bezierNode(92, 6, 0, -15, 0, 15),
+        bezierNode(46, 36, 20, -6, -18, 8),
         bezierNode(0, 46, 16, 0, -16, 0),
         bezierNode(-42, 33, 15, 13, -15, -13),
         bezierNode(-58, 0, 0, 13, 0, -13),
@@ -253,20 +253,20 @@ function drawSmileyFace(ctx, p, inkWidth) {
     } else if (p.expression === 'toothy_stretch') {
         // Sptlee #060 stretchy wide toothy grin
         ctx.beginPath();
-        ctx.moveTo(-10, 10);
-        ctx.quadraticCurveTo(22, 34, 62, 6);
-        ctx.quadraticCurveTo(24, 16, -10, 10);
+        ctx.moveTo(-14, 9);
+        ctx.quadraticCurveTo(22, 30, 56, 6);
+        ctx.quadraticCurveTo(22, 15, -14, 9);
         ctx.closePath();
         ctx.fillStyle = PALETTE.BODY_WHITE;
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(10, 14);
-        ctx.lineTo(10, 21);
-        ctx.moveTo(26, 15);
-        ctx.lineTo(26, 23);
-        ctx.moveTo(42, 13);
-        ctx.lineTo(42, 19);
+        ctx.moveTo(6, 12);
+        ctx.lineTo(6, 19);
+        ctx.moveTo(22, 13);
+        ctx.lineTo(22, 21);
+        ctx.moveTo(38, 11);
+        ctx.lineTo(38, 17);
         ctx.stroke();
     } else if (p.expression === 'chomp_latch') {
         ctx.beginPath();
@@ -345,7 +345,7 @@ function drawSmileyMegaMaw(ctx, inkWidth) {
 function drawStuffedRabbitPeek(ctx, mini, inkWidth) {
     const popScale = mini.scale ?? 1;
     ctx.save();
-    ctx.translate(4, -6);
+    ctx.translate(10, -10);
     ctx.scale(popScale, popScale);
 
     ctx.strokeStyle = PALETTE.INK;
@@ -354,8 +354,8 @@ function drawStuffedRabbitPeek(ctx, mini, inkWidth) {
     for (let i = 0; i < 6; i++) {
         const angle = (i / 6) * Math.PI * 2;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * 24, Math.sin(angle) * 20);
-        ctx.lineTo(Math.cos(angle) * 33, Math.sin(angle) * 28);
+        ctx.moveTo(Math.cos(angle) * 23, Math.sin(angle) * 19);
+        ctx.lineTo(Math.cos(angle) * 32, Math.sin(angle) * 27);
         ctx.stroke();
     }
 

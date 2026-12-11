@@ -73,15 +73,25 @@ export function drawSwingSmearArc(ctx, x, y, radius, startAngle, endAngle, alpha
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
     ctx.beginPath();
     ctx.arc(0, 0, radius, startAngle, endAngle);
-    ctx.arc(0, 0, radius * 0.56, endAngle, startAngle, true);
+    ctx.arc(0, 0, radius * 0.64, endAngle, startAngle, true);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
     ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, startAngle, endAngle);
     ctx.lineWidth = inkWidth * 0.72;
-    ctx.strokeStyle = PALETTE.INK;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.82, startAngle + 0.12, endAngle - 0.12);
+    ctx.lineWidth = inkWidth * 0.5;
     ctx.stroke();
     ctx.restore();
 }
@@ -94,8 +104,11 @@ export function drawBedHeadboard(ctx, x, y, scale = 1, inkWidth = 4.2) {
     ctx.lineCap = 'round';
 
     // wooden headboard matching Spoiled_Rabbit #18 & Sptlee #103
-    ctx.beginPath();
-    ctx.roundRect(-124, -148, 248, 110, 22);
+    const traceHeadboard = (c) => {
+        c.beginPath();
+        c.roundRect(-124, -148, 248, 110, 22);
+    };
+    traceHeadboard(ctx);
     ctx.fillStyle = PALETTE.BED_WOOD;
     ctx.fill();
 
@@ -106,6 +119,7 @@ export function drawBedHeadboard(ctx, x, y, scale = 1, inkWidth = 4.2) {
     ctx.fillRect(-124, -76, 248, 40);
     ctx.restore();
 
+    traceHeadboard(ctx);
     ctx.lineWidth = inkWidth;
     ctx.strokeStyle = PALETTE.INK;
     ctx.stroke();

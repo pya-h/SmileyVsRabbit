@@ -84,7 +84,21 @@ export class ActionDirector {
         this.sfx?.playWhiff();
     }
 
-    applyServerMatchState(matchSnapshot, localPlayer, partnerPlayer, localClockMs) {
+    forceServerWhiff(actorPlayerId, actionId, startedMs) {
+        if (!COUPLED_REGISTRY[actionId]) {
+            return;
+        }
+        this.localPrediction = null;
+        this.localWhiff = {
+            actorPlayerId,
+            actionId,
+            startedMs,
+            durationMs: WHIFF_DURATION_MS,
+        };
+        this.sfx?.playWhiff();
+    }
+
+    applyServerMatchState(matchSnapshot, localPlayer, partnerPlayer, localClockMs, clientNowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
         if (!matchSnapshot || !matchSnapshot.activeAction) {
             this.activeCoupled = null;
             return;
@@ -107,29 +121,47 @@ export class ActionDirector {
             const target = localPlayer?.id === matchSnapshot.targetPlayerId ? localPlayer : partnerPlayer;
             const anchorX = actor && target ? (actor.worldX + target.worldX) * 0.5 : 640;
             const anchorY = actor && target ? (actor.worldY + target.worldY) * 0.5 : 432;
-            const dir = actor && target ? (actor.worldX <= target.worldX ? 1 : -1) : 1;
+            const dir = actor && target
+                ? (actor.worldX < target.worldX ? 1 : actor.worldX > target.worldX ? -1 : (actor.facing || 1))
+                : 1;
+            const avgScale = actor && target ? (actor.depthScale + target.depthScale) * 0.5 : 1;
+            const actorStartDx = actor && target ? ((actor.worldX - anchorX) / avgScale) * dir + 56 : 0;
+            const actorStartDy = actor && target ? (actor.worldY - anchorY) / avgScale : 0;
 
+            const hasClash = Boolean(matchSnapshot.interruptedPlayerId);
             this.activeCoupled = {
                 actionId,
                 actorPlayerId: matchSnapshot.actorPlayerId,
                 targetPlayerId: matchSnapshot.targetPlayerId,
                 startedMs: Number(matchSnapshot.actionStartedMs),
                 endsMs: Number(matchSnapshot.actionEndsMs),
-                hasClash: Boolean(matchSnapshot.interruptedPlayerId),
+                hasClash,
+                freezeUntilClientMs: hasClash ? clientNowMs + CLASH_FREEZE_MS : 0,
+                freezeHoldT: 0.08,
                 interruptedPlayerId: matchSnapshot.interruptedPlayerId ?? null,
                 interruptedAction: matchSnapshot.interruptedAction ?? null,
                 anchor: { x: anchorX, y: anchorY },
                 dir,
+                startEdge: {
+                    actorDx: actorStartDx,
+                    actorDy: actorStartDy,
+                    actorScaleDelta: actor ? actor.depthScale - avgScale : 0,
+                    targetScaleDelta: target ? target.depthScale - avgScale : 0,
+                },
                 firedCues: new Set(),
             };
 
             this.stage?.triggerPiyoReaction(HAPPY_PIYO_ACTIONS.has(actionId) ? 'happy' : 'startled');
         } else {
             this.activeCoupled.endsMs = Number(matchSnapshot.actionEndsMs);
-            if (matchSnapshot.interruptedPlayerId) {
+            if (matchSnapshot.interruptedPlayerId && !this.activeCoupled.hasClash) {
                 this.activeCoupled.hasClash = true;
                 this.activeCoupled.interruptedPlayerId = matchSnapshot.interruptedPlayerId;
                 this.activeCoupled.interruptedAction = matchSnapshot.interruptedAction;
+                this.activeCoupled.freezeUntilClientMs = clientNowMs + CLASH_FREEZE_MS;
+                const freezeOffsetMs = CLASH_FREEZE_MS;
+                const span = Math.max(1, this.activeCoupled.endsMs - this.activeCoupled.startedMs - freezeOffsetMs);
+                this.activeCoupled.freezeHoldT = clamp((localClockMs - this.activeCoupled.startedMs) / span, 0.04, 0.14);
             }
         }
 
@@ -176,7 +208,9 @@ export class ActionDirector {
             if (estServerNowMs < active.endsMs) {
                 const freezeOffsetMs = active.hasClash ? CLASH_FREEZE_MS : 0;
                 const elapsedMs = estServerNowMs - active.startedMs;
-                const inClashFreeze = active.hasClash && elapsedMs < freezeOffsetMs;
+                const inClashFreeze = active.hasClash && (
+                    clientNowMs < active.freezeUntilClientMs || elapsedMs < freezeOffsetMs
+                );
 
                 const actor = playersById.get(active.actorPlayerId);
                 const target = playersById.get(active.targetPlayerId);
@@ -184,12 +218,16 @@ export class ActionDirector {
                     result.isCoupledPlaying = true;
                     result.cameraFocus = active.anchor;
 
+                    // avoid leaking idle walk stride or breathing wobble into synchronized poses
+                    const neutralBase = { lookX: 2.5 };
+
                     if (inClashFreeze) {
                         const modWin = COUPLED_REGISTRY[active.actionId];
                         const modLose = COUPLED_REGISTRY[active.interruptedAction] || modWin;
-                        const freezeAlpha = clamp(elapsedMs / freezeOffsetMs, 0, 1);
+                        const remainingFreeze = Math.max(0, active.freezeUntilClientMs - clientNowMs);
+                        const freezeAlpha = clamp(1 - remainingFreeze / CLASH_FREEZE_MS, 0, 1);
 
-                        const winSnap = modWin.evaluateCoupled(0.08, {
+                        const winSnap = modWin.evaluateCoupled(active.freezeHoldT ?? 0.08, {
                             attackerKind: actor.character,
                             defenderKind: target.character,
                             anchor: active.anchor,
@@ -201,18 +239,20 @@ export class ActionDirector {
                         result.poses.set(actor.id, {
                             worldX: active.anchor.x + active.dir * -56 * actor.depthScale,
                             worldY: active.anchor.y,
+                            zBias: 1,
                             facing: active.dir,
                             scale: actor.depthScale,
                             visible: true,
-                            pose: { ...actor.basePose, ...winSnap.attackerPose },
+                            pose: { ...neutralBase, ...winSnap.attackerPose },
                         });
                         result.poses.set(target.id, {
                             worldX: active.anchor.x + active.dir * 56 * target.depthScale,
                             worldY: active.anchor.y,
+                            zBias: 0,
                             facing: -active.dir,
                             scale: target.depthScale,
                             visible: true,
-                            pose: { ...target.basePose, ...loseSnap, blushAlpha: 0 },
+                            pose: { ...neutralBase, ...loseSnap, blushAlpha: 0 },
                         });
                         result.cameraZoom = 1.04;
                         result.overlayBadges.push((c) => {
@@ -247,28 +287,42 @@ export class ActionDirector {
                         },
                     });
 
+                    // smooth edge blend eliminates position/depth snaps on entry and exit
+                    const edgeBlend = t < 0.12
+                        ? 1 - (t / 0.12) * (t / 0.12) * (3 - 2 * (t / 0.12))
+                        : t > 0.88
+                            ? ((t - 0.88) / 0.12) * ((t - 0.88) / 0.12) * (3 - 2 * ((t - 0.88) / 0.12))
+                            : 0;
+                    const edge = active.startEdge || { actorDx: 0, actorDy: 0, actorScaleDelta: 0, targetScaleDelta: 0 };
+
                     const avgScale = (actor.depthScale + target.depthScale) * 0.5;
-                    const atkRelX = evaluated.attackerPose.relX ?? -56;
-                    const defRelX = evaluated.defenderPose.relX ?? 56;
+                    const atkScale = avgScale + edgeBlend * edge.actorScaleDelta;
+                    const defScale = avgScale + edgeBlend * edge.targetScaleDelta;
+                    const atkRelX = (evaluated.attackerPose.relX ?? -56) + edgeBlend * edge.actorDx;
+                    const defRelX = (evaluated.defenderPose.relX ?? 56) - edgeBlend * edge.actorDx;
+                    const atkRelY = (evaluated.attackerPose.relY ?? 0) + edgeBlend * edge.actorDy;
+                    const defRelY = (evaluated.defenderPose.relY ?? 0) - edgeBlend * edge.actorDy;
                     const atkFlip = evaluated.attackerPose.flipFacing ?? 1;
                     const defFlip = evaluated.defenderPose.flipFacing ?? 1;
 
                     result.poses.set(actor.id, {
                         worldX: active.anchor.x + active.dir * atkRelX * avgScale,
-                        worldY: active.anchor.y + (evaluated.attackerPose.relY ?? 0) * avgScale,
+                        worldY: active.anchor.y + atkRelY * avgScale,
+                        zBias: evaluated.attackerPose.zBias ?? 1,
                         facing: active.dir * atkFlip,
-                        scale: avgScale,
+                        scale: atkScale,
                         visible: evaluated.attackerPose.visible !== false,
-                        pose: { ...actor.basePose, ...evaluated.attackerPose },
+                        pose: { ...neutralBase, ...evaluated.attackerPose },
                     });
 
                     result.poses.set(target.id, {
                         worldX: active.anchor.x + active.dir * defRelX * avgScale,
-                        worldY: active.anchor.y + (evaluated.defenderPose.relY ?? 0) * avgScale,
+                        worldY: active.anchor.y + defRelY * avgScale,
+                        zBias: evaluated.defenderPose.zBias ?? 0,
                         facing: -active.dir * defFlip,
-                        scale: avgScale,
+                        scale: defScale,
                         visible: evaluated.defenderPose.visible !== false,
-                        pose: { ...target.basePose, ...evaluated.defenderPose },
+                        pose: { ...neutralBase, ...evaluated.defenderPose },
                     });
 
                     result.cameraZoom = evaluated.cameraZoom ?? 1.0;

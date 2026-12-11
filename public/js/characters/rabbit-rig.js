@@ -227,6 +227,7 @@ function drawRabbitFace(ctx, p, inkWidth) {
 
     if (p.expression === 'stuffed' && p.stuffedMini) {
         drawStuffedSmileyPeek(ctx, p.stuffedMini, inkWidth);
+        return;
     }
 
     const eyeY = p.morph.pancake_squashed_dome ? -8 : -4 + ly;
@@ -489,8 +490,29 @@ function drawRabbitMegaMouth(ctx, inkWidth) {
 
 function drawStuffedSmileyPeek(ctx, mini, inkWidth) {
     const popScale = mini.scale ?? 1;
+    // attacker's own strained-happy ^ ^ eyes high above the swallowed cheek bulge
     ctx.save();
-    ctx.translate(4, 0);
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.fillStyle = PALETTE.INK;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = inkWidth * 0.78;
+    for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(-18 + side * 8, -28, 4.4, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(-18, -22, 2.8, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-18, -20);
+    ctx.lineTo(-18, -14);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(16, 4);
     ctx.scale(popScale, popScale);
 
     // radial cheek stretch creases around swallowed partner matching RaniRabbit #018
@@ -500,25 +522,25 @@ function drawStuffedSmileyPeek(ctx, mini, inkWidth) {
     for (let i = 0; i < 6; i++) {
         const angle = (i / 6) * Math.PI * 2 + 0.35;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * 24, Math.sin(angle) * 20);
-        ctx.lineTo(Math.cos(angle) * 32, Math.sin(angle) * 27);
+        ctx.moveTo(Math.cos(angle) * 23, Math.sin(angle) * 19);
+        ctx.lineTo(Math.cos(angle) * 31, Math.sin(angle) * 26);
         ctx.stroke();
     }
 
     ctx.fillStyle = PALETTE.BODY_WHITE;
     ctx.lineWidth = inkWidth * 0.8;
     ctx.beginPath();
-    ctx.arc(0, -4, 18, 0, Math.PI * 2);
+    ctx.arc(0, -2, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
-    ctx.arc(-4.5, -5, 2.2, 0, Math.PI * 2);
-    ctx.arc(4.5, -5, 2.2, 0, Math.PI * 2);
+    ctx.arc(-4.5, -3, 2.2, 0, Math.PI * 2);
+    ctx.arc(4.5, -3, 2.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(0, -2, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.arc(0, 0, 6, 0.1 * Math.PI, 0.9 * Math.PI);
     ctx.stroke();
     ctx.restore();
 }

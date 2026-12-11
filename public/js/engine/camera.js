@@ -22,13 +22,24 @@ export class Camera {
         const dtMs = dt * 1000;
         this.phase += dt * 46;
 
-        const targetX = focusPoint ? clamp(focusPoint.x, LOGICAL_WIDTH * 0.36, LOGICAL_WIDTH * 0.64) : LOGICAL_WIDTH * 0.5;
-        const targetY = focusPoint ? clamp(focusPoint.y - 45, LOGICAL_HEIGHT * 0.40, LOGICAL_HEIGHT * 0.58) : LOGICAL_HEIGHT * 0.5;
+        const safeTargetZoom = Math.max(1.0, targetZoom);
+        const minTargetX = (LOGICAL_WIDTH * 0.5) / safeTargetZoom;
+        const maxTargetX = LOGICAL_WIDTH - minTargetX;
+        const minTargetY = (LOGICAL_HEIGHT * 0.5) / safeTargetZoom;
+        const maxTargetY = LOGICAL_HEIGHT - minTargetY;
+
+        const targetX = focusPoint ? clamp(focusPoint.x, minTargetX, maxTargetX) : LOGICAL_WIDTH * 0.5;
+        const targetY = focusPoint ? clamp(focusPoint.y - 45, minTargetY, maxTargetY) : LOGICAL_HEIGHT * 0.5;
         const blend = 1 - Math.exp(-8 * dt);
 
-        this.x = lerp(this.x, targetX, blend);
-        this.y = lerp(this.y, targetY, blend);
-        this.zoom = lerp(this.zoom, targetZoom, blend);
+        this.zoom = lerp(this.zoom, safeTargetZoom, blend);
+        const curMinX = (LOGICAL_WIDTH * 0.5) / this.zoom;
+        const curMaxX = LOGICAL_WIDTH - curMinX;
+        const curMinY = (LOGICAL_HEIGHT * 0.5) / this.zoom;
+        const curMaxY = LOGICAL_HEIGHT - curMinY;
+
+        this.x = clamp(lerp(this.x, targetX, blend), curMinX, curMaxX);
+        this.y = clamp(lerp(this.y, targetY, blend), curMinY, curMaxY);
 
         if (this.shakeMsRemaining > 0) {
             this.shakeMsRemaining = Math.max(0, this.shakeMsRemaining - dtMs);

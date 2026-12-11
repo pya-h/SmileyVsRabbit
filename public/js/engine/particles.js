@@ -106,7 +106,7 @@ export class ParticleSystem {
         for (const p of this.particles) {
             const t = clamp(p.ageMs / p.lifeMs, 0, 1);
             const fade = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
-            const popScale = t < 0.18 ? easeOutBack(t / 0.18, 1.4) : 1;
+            const popScale = Math.max(0.02, t < 0.18 ? easeOutBack(t / 0.18, 1.4) : 1);
 
             ctx.save();
             ctx.globalAlpha = clamp(fade, 0, 1);

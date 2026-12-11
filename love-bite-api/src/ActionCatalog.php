@@ -21,6 +21,8 @@ final class ActionCatalog
     /// Client press timestamp drift clamp relative to server receipt time.
     public const CLIENT_CLOCK_MAX_PAST_MS = 220;
     public const CLIENT_CLOCK_MAX_FUTURE_MS = 25;
+    /// Maximum position adjustment accepted directly with an action press between 80ms sync polls.
+    public const MAX_ACTION_STEP_DELTA = 0.08;
     public const EMOTE_DURATION_MS = 1400;
 
     public const STATUS_IDLE = 'IDLE';

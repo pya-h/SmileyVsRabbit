@@ -27,6 +27,7 @@ export const KISS_ACTION = {
         const defenderX = lerp(56, 28, active);
 
         const attackerPose = {
+            zBias: 2,
             relX: attackerX,
             offsetY: -Math.sin(windowT(t, 0.12, 0.28) * Math.PI) * 14 - smoochPulse * 3,
             rotation: lerp(0, 0.12, active) + smoochPulse * 0.05,
@@ -40,6 +41,7 @@ export const KISS_ACTION = {
         };
 
         const defenderPose = {
+            zBias: 0,
             relX: defenderX,
             rotation: -0.06 * active - smoochPulse * 0.04,
             lookX: 4,
