@@ -55,6 +55,7 @@ export function synthesizeLibrarySamples(sampleRate = DEFAULT_SAMPLE_RATE) {
         boing: buildBoingPcm(sampleRate),
         squish: buildSquishPcm(sampleRate),
         pounce: buildPouncePcm(sampleRate),
+        zzz: buildZzzPcm(sampleRate),
     };
 }
 
@@ -352,6 +353,21 @@ function buildPouncePcm(sr) {
     return out;
 }
 
+function buildZzzPcm(sr) {
+    const dur = 0.1;
+    const len = Math.floor(sr * dur);
+    const out = new Float32Array(len);
+    let phase = 0;
+    for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const env = Math.exp(-t * 12) * (0.55 + 0.45 * Math.sin(t * Math.PI));
+        const freq = 880 - (t / dur) * 620;
+        phase += (2 * Math.PI * freq) / sr;
+        out[i] = softLimit(Math.sin(phase) * env * 0.75);
+    }
+    return out;
+}
+
 export class SfxEngine {
     constructor() {
         this.ctx = null;
@@ -502,6 +518,12 @@ export class SfxEngine {
     playPounce() {
         if (!this.playBuffer('pounce', { rate: 1.0, gainLevel: 0.40 })) {
             this.tone(520, 1280, 0.22, 'sine', 0.14);
+        }
+    }
+
+    playZzz() {
+        if (!this.playBuffer('zzz', { rate: 1.0, gainLevel: 0.34 })) {
+            this.tone(700, 260, 0.1, 'sine', 0.2);
         }
     }
 

@@ -27,6 +27,7 @@ export const BED_ACTION = {
         }
         if (t >= 0.64) {
             ctx.once('zzz', () => {
+                ctx.sfx?.playZzz();
                 ctx.particles?.spawnHeartBurst(ctx.anchor.x, ctx.anchor.y - 142, 2);
                 ctx.particles?.spawn('zzz', { x: ctx.anchor.x + 16, y: ctx.anchor.y - 135, vx: 12, vy: -42, lifeMs: 880 });
             });

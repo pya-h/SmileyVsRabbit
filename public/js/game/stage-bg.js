@@ -14,6 +14,13 @@ const GRASS_TUFTS = [
     [0.14, 0.56], [0.28, 0.71], [0.42, 0.51], [0.63, 0.74], [0.78, 0.57], [0.87, 0.68],
 ];
 
+const TWINKLE_SPOTS = [
+    [120, 140, 0.0], [420, 90, 1.3], [760, 150, 2.6],
+    [1050, 120, 4.0], [200, 60, 5.2], [640, 70, 6.1],
+    [900, 40, 7.4], [300, 30, 8.2], [520, 45, 9.6],
+    [850, 55, 10.8], [160, 170, 12.0], [980, 90, 13.3],
+];
+
 export class StageBackground {
     constructor() {
         this.timeSec = 0;
@@ -91,6 +98,8 @@ export class StageBackground {
         this.drawCloud(ctx, 560 + Math.cos(this.timeSec * 0.11) * 30, 68, 0.84);
         this.drawCloud(ctx, 845 + Math.sin(this.timeSec * 0.13) * 20, 108, 0.92);
         this.drawCloud(ctx, 995 + Math.cos(this.timeSec * 0.16) * 16, 86, 0.72);
+
+        this.drawTwinkles(ctx);
 
         // far rolling hills
         ctx.fillStyle = PALETTE.HILL_FAR;
@@ -630,6 +639,24 @@ export class StageBackground {
         ctx.strokeStyle = 'rgba(180, 90, 115, 0.5)';
         ctx.stroke();
         ctx.restore();
+    }
+
+    drawTwinkles(ctx) {
+        for (const [tx, ty, phase] of TWINKLE_SPOTS) {
+            const pulse = 0.5 + 0.5 * Math.sin(this.timeSec * 1.6 + phase);
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.strokeStyle = `rgba(255, 242, 168, ${0.12 + 0.5 * pulse})`;
+            ctx.lineWidth = 1.4;
+            ctx.lineCap = 'round';
+            for (const [dx, dy] of [[0, -7], [0, 7], [7, 0], [-7, 0]]) {
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(dx, dy);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
     }
 
     drawButterflies(ctx) {

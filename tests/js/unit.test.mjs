@@ -362,7 +362,7 @@ test('ActionDirector handles clash freeze frames and returns cleanly to IDLE', (
 
 test('SfxEngine synthesizes finite, non-silent PCM cartoon foley and honors mute state', () => {
     const lib = synthesizeLibrarySamples(44100);
-    assert.equal(Object.keys(lib).length, 10);
+    assert.equal(Object.keys(lib).length, 11);
     for (const [name, samples] of Object.entries(lib)) {
         assert.ok(samples instanceof Float32Array && samples.length > 2000, `${name} length`);
         let peak = 0;
