@@ -1,35 +1,43 @@
 # Love Bites
 
-Playful real-time two-player couple "love-bumping" web game featuring procedural Canvas 2D vector rigs of **Spoiled Rabbit** and **Smiley**, built to run cleanly on shared **cPanel PHP + SQLite** hosting with zero Node runtime, zero WebSocket daemon, and zero external image or GIF assets.
+Playful real-time two-player couple "love-bumping" web game featuring authentic `@cocopry`-styled procedural Canvas 2D vector rigs of **Spoiled Rabbit**, **Smiley**, and **Piyo**, built to run cleanly on shared **cPanel PHP + SQLite** hosting with zero Node runtime, zero WebSocket daemon, and zero external image or GIF assets.
 
 ## Features
 
-- **Procedural Canvas 2D Vector Engine:** Two-pass ink-and-fill rigs (`drawRabbit`, `drawSmiley`), squash-and-stretch morph targets, animated ears/cheeks, translucent smear arcs, props (strawberry heart pillow, wooden bed + blue duvet, carrot hammer, chick Piyo), and synthesized Web Audio sound effects.
-- **Nickname Lobby & Fast Character Lock:** Unique nicknames (`2-20` chars), `LOOKING` availability toggle, clickable friend list, and live animated character-select cards where the first player to click locks Spoiled Rabbit or Smiley.
-- **2.5D Meadow Stage & Reach System:** Smooth movement along horizontal and vertical depth lanes (`WASD` / Arrow keys) with Y-depth scaling, soft reach halo when close enough to trigger coupled moves, and playful air whiffs when out of reach.
-- **8 Coupled Actions + 3 Emotes:** Real-time "sooner press wins" clash arbitration (`110ms` overtake tiebreaker with a `140ms` comedic loser freeze `!` / sweat cue), synchronized over adaptive HTTP polling (`750ms` lobby / `250ms` select / `80ms` gameplay) with rolling min-RTT clock offset estimation.
+- **Sticker-Faithful Vector Engine:** Two-pass ink-and-fill rigs (`drawRabbit`, `drawSmiley`) with distinct torso-under-head chin contours, close-set tapered rabbit ears, squash-and-stretch morph targets (`wide_chomp`, `mega_swallow_jaw`, `stuffed_bulging_cheeks`, `pancake_squashed_dome`, `cheek_pinched_stretch`, `cheek_squish_right`, `melted_puddle`), goose-egg bumps, blush hash lines, radial speed lines, phantom multi-arm slap fans, 3D glossy hearts, carrot mallets, teal massage cushions, and a 3/4 cozy duvet bed.
+- **Procedural 44.1kHz Cartoon Foley & Vocal SFX (`sfx.js`):** Cached Web Audio PCM buffers and resonant filters for wet lip-smack smooches, micro-fracture crunches, double-glottal gulps, coconut/timpani bonks, jaw-harp boings, slide-whistle pounces, mochi squishes, harp glissandos, and per-emote character voices, with a HUD mute toggle.
+- **Sticker-Book Lobby & Animated Character Select:** Live animated Rabbit + Smiley + Piyo welcome canvas banner, unique nicknames (`2-20` chars), pulsing `LOOKING` availability toggle, clickable friend list, and animated Character Select cards where the first click locks Spoiled Rabbit or Smiley.
+- **2.5D Meadow Stage & Reach System:** Smooth horizontal and vertical movement (`WASD` / Arrow keys) with depth scaling, elliptical ground shadows, a live HUD proximity bar + glowing reach halo, and playful local air whiffs when out of reach.
+- **12 Coupled Love Actions + 6 Solo Emotes:** Real-time "sooner press wins" clash arbitration (`110ms` overtake tiebreaker with a `140ms` comedic loser freeze `!` / sweat cue), synchronized over adaptive HTTP polling (`750ms` lobby / `250ms` select / `80ms` gameplay) with rolling min-RTT clock offset estimation.
 - **cPanel Split Deployment:** Frontend lives in `public/` (`public_html` or subdirectory) and private API/SQLite lives outside webroot in `love-bite-api/`.
 
 ## Customizable Controls
 
-All movement keys, action hotkeys, and emote hotkeys are isolated in [`public/js/config/controls.js`](public/js/config/controls.js) using standard `KeyboardEvent.code` identifiers. Changing that single file updates both keyboard handling and the bottom HUD button badges automatically.
+All movement keys, action hotkeys, and emote hotkeys are isolated in [`public/js/config/controls.js`](public/js/config/controls.js) using standard `KeyboardEvent.code` identifiers. Changing that single file updates both keyboard handling and the bottom arcade HUD keycaps automatically.
 
-| Category | ID | Display Name | Default Key(s) |
-| --- | --- | --- | --- |
-| Movement | `up` / `down` / `left` / `right` | Walk / Depth | `KeyW` `KeyS` `KeyA` `KeyD` and Arrow keys |
-| Action | `KISS` | Smooch Shower | `KeyJ` (`J`) |
-| Action | `BITE` | Love Bite | `KeyK` (`K`) |
-| Action | `SWALLOW` | Whole Gulp | `KeyL` (`L`) |
-| Action | `HIT` | Bop Flurry | `KeyU` (`U`) |
-| Action | `HAMMER` | Carrot Bonk | `KeyI` (`I`) |
-| Action | `HUG` | Cozy Snuggle | `KeyO` (`O`) |
-| Action | `BED` | Tuck To Bed | `KeyH` (`H`) |
-| Action | `PINCH` | Cheek Stretch | `Semicolon` (`;`) |
-| Emote | `WAVE` | Wave Hi | `Digit1` (`1`) |
-| Emote | `CRY` | Cry Waterfall | `Digit2` (`2`) |
-| Emote | `BLOW_HEART` | Blow Heart | `Digit3` (`3`) |
+| Category | ID | Display Name | Primary Key | Alternate Keys |
+| --- | --- | --- | --- | --- |
+| Movement | `up` / `down` / `left` / `right` | Walk / Depth | `WASD` | `ArrowUp` / `ArrowDown` / `ArrowLeft` / `ArrowRight` |
+| Action | `KISS` | Smooch Shower | `Numpad1` (`Num 1`) | `Digit1` (`1`) |
+| Action | `BITE` | Love Bite | `Numpad2` (`Num 2`) | `Digit2` (`2`) |
+| Action | `SWALLOW` | Whole Gulp | `Numpad3` (`Num 3`) | `Digit3` (`3`) |
+| Action | `HIT` | Bop Flurry | `Numpad4` (`Num 4`) | `Digit4` (`4`) |
+| Action | `HAMMER` | Carrot Bonk | `Numpad5` (`Num 5`) | `Digit5` (`5`) |
+| Action | `HUG` | Cheek Snuggle | `Numpad6` (`Num 6`) | `Digit6` (`6`) |
+| Action | `BED` | Tuck To Bed | `Numpad7` (`Num 7`) | `Digit7` (`7`) |
+| Action | `PINCH` | Cheek & Ear Pull | `Numpad8` (`Num 8`) | `Digit8` (`8`) |
+| Action | `POUNCE` | Flying Tackle | `Numpad9` (`Num 9`) | `Digit9` (`9`) |
+| Action | `MASSAGE` | Mochi Knead | `Numpad0` (`Num 0`) | `Digit0` (`0`) |
+| Action | `HEART_THROW` | Giant Heart Slam | `Space` | — |
+| Action | `CARROT_FEED` | Carrot Stuff | `KeyH` (`H`) | `NumpadAdd`, `NumpadEnter` |
+| Emote | `WAVE` | Wave Hi | `KeyI` (`I`) | — |
+| Emote | `CRY` | Cry Waterfall | `KeyK` (`K`) | — |
+| Emote | `BLOW_HEART` | Blow Heart | `KeyJ` (`J`) | — |
+| Emote | `TANTRUM` | Angry Puff | `KeyL` (`L`) | — |
+| Emote | `DANCE` | Happy Dance | `KeyU` (`U`) | — |
+| Emote | `SULK` | Floor Sulk | `KeyO` (`O`) | — |
 
-> All coupled actions can also be triggered by clicking the action dock buttons at the bottom of the game stage.
+> All 12 coupled actions and 6 solo emotes can also be triggered by clicking the bottom arcade dock buttons (collapsible via **Hide Pad**).
 
 ## Project Layout
 
@@ -41,24 +49,29 @@ love-bites/
 │   ├── config.php              # TTLs, name rules, LOVE_BITE_STORAGE_DIR override
 │   ├── src/                    # Services (LobbyService, MatchService, SyncService, SQLite WAL store)
 │   └── storage/                # SQLite database directory (must be writable by PHP)
-└── public/                     # Public webroot (upload contents to public_html or a subfolder)
-    ├── .htaccess               # MIME types (.js/.mjs/.css), Auth header forwarding, gzip, cache rules
-    ├── api.php                 # Front controller locating love-bite-api/bootstrap.php
-    ├── index.html              # SPA shell (Register, Lobby, Character Select, Game Stage)
-    ├── css/app.css             # Pastel cartoon theme & responsive 16:9 stage framing
-    └── js/
-        ├── config/controls.js  # Editable keyboard mapping
-        ├── engine/             # HiDPI loop, palette, ink renderer, morphs, camera, particles, WebAudio SFX
-        ├── characters/         # Spoiled Rabbit rig, Smiley rig, animated props
-        ├── actions/            # 8 coupled action timelines, 3 emotes, clash ActionDirector
-        ├── game/               # Stage background & 2.5D GameWorld
-        ├── net/                # TransportAdapter contract, HttpPollingTransport, WebSocketTransport (planned)
-        └── ui/                 # LobbyView, SelectView (live Canvas previews), HudView
+├── public/                     # Public webroot (upload contents to public_html or a subfolder)
+│   ├── .htaccess               # MIME types (.js/.mjs/.css), Auth header forwarding, gzip, cache rules
+│   ├── api.php                 # Front controller locating love-bite-api/bootstrap.php
+│   ├── index.html              # SPA shell (Register, Lobby, Character Select, Game Stage)
+│   ├── css/app.css             # Die-cut sticker theme, arcade dock & responsive 16:9 stage framing
+│   └── js/
+│       ├── config/controls.js  # Editable keyboard mapping
+│       ├── engine/             # HiDPI loop, palette, ink renderer, morphs, camera, particles, PCM SFX
+│       ├── characters/         # Spoiled Rabbit rig, Smiley rig, animated props
+│       ├── actions/            # 12 coupled action timelines, 6 emotes, clash ActionDirector
+│       ├── game/               # Meadow stage background, Piyo mascot & 2.5D GameWorld
+│       ├── net/                # TransportAdapter contract, HttpPollingTransport, WebSocketTransport (planned)
+│       └── ui/                 # LobbyView, SelectView (live Canvas previews), HudView
+└── tests/                      # Automated verification suite (do not upload tests/ to public_html)
+    ├── run.sh                  # Runs PHP syntax lint, PHP unit tests, JS unit tests, and live E2E tests
+    ├── php/unit_test.php       # Backend SQLite WAL, lobby, select, reach, clash & reaper tests
+    ├── js/unit.test.mjs        # ActionCatalog parity, controls, rigs, 12 actions, 6 emotes & SFX tests
+    └── e2e/multiplayer.e2e.mjs # Two-client live php -S multiplayer & cPanel layout E2E suite
 ```
 
-## Local Development
+## Local Development & Automated Tests
 
-Requires **PHP 8.1+** with `pdo_sqlite` enabled (`php -m | grep sqlite`). From the repository root:
+Requires **PHP 8.1+** with `pdo_sqlite` enabled (`php -m | grep sqlite`), plus **Node.js 20+** for running automated tests locally (not needed on production cPanel servers). From the repository root:
 
 ```bash
 php -S 127.0.0.1:8080 -t public
@@ -68,6 +81,12 @@ Open `http://127.0.0.1:8080` in **two separate browser tabs or windows** (sessio
 
 ```bash
 LOVE_BITE_STORAGE_DIR=/tmp/love-bites-db php -S 127.0.0.1:8080 -t public
+```
+
+Run the full unit and live multiplayer E2E suite (uses isolated temp directories and cleans up automatically):
+
+```bash
+./tests/run.sh
 ```
 
 ## cPanel Split Deployment
@@ -97,4 +116,4 @@ LOVE_BITE_STORAGE_DIR=/tmp/love-bites-db php -S 127.0.0.1:8080 -t public
 
 - **Shared-host polling latency:** Because cPanel hosts generally disallow long-lived WebSocket servers, gameplay sync uses `80ms` HTTP polling plus server-timestamp overtake arbitration (`220ms` max lookback, `110ms` overtake window). Smooth play works best for two players on normal broadband connections (`<150ms` RTT); high packet jitter can cause brief rubber-banding or a server `WHIFF` if a partner moved out of range between polls.
 - **No persistent accounts:** Player sessions are ephemeral in-memory/SQLite records (`12s` `LOOKING` TTL, `45s` active-match heartbeat TTL, `24h` abandoned-session cleanup). Closing or leaving the match resets character lock and returns both players to the lobby.
-- **Mobile layout:** Playable with on-screen HUD action buttons, while smooth directional movement currently expects a hardware keyboard (`WASD` / Arrow keys).
+- **Mobile & tenkeyless keyboards:** Playable via clicking the bottom HUD arcade buttons, and top-row `1`–`0` digits work as alternates for laptops without a Numpad, while smooth 2.5D walking expects `WASD` or Arrow keys.
