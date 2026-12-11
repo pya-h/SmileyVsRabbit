@@ -128,6 +128,10 @@ export class ParticleSystem {
                 drawZzzGlyph(ctx, inkWidth);
             } else if (p.kind === 'sparkle') {
                 drawSparkle(ctx, 11, p.color);
+            } else if (p.kind === 'note') {
+                drawMusicNote(ctx, 13, p.color, inkWidth);
+            } else if (p.kind === 'anger') {
+                drawAngerMark(ctx, 12, inkWidth);
             }
 
             ctx.restore();
@@ -258,4 +262,40 @@ function drawSparkle(ctx, radius, fillColor) {
     ctx.closePath();
     ctx.fillStyle = fillColor;
     ctx.fill();
+}
+
+function drawMusicNote(ctx, size, fillColor, inkWidth) {
+    ctx.save();
+    ctx.fillStyle = fillColor;
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.85;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.ellipse(-4, size * 0.45, 5.2, 4.0, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0.5, size * 0.35);
+    ctx.lineTo(0.5, -size * 0.65);
+    ctx.quadraticCurveTo(size * 0.65, -size * 0.45, size * 0.55, -size * 0.05);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawAngerMark(ctx, size, inkWidth) {
+    ctx.save();
+    ctx.strokeStyle = PALETTE.STARBURST_RED;
+    ctx.lineWidth = inkWidth * 0.9;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 2 + 0.3);
+        ctx.beginPath();
+        ctx.moveTo(3, -size);
+        ctx.quadraticCurveTo(3, -3, size, -3);
+        ctx.stroke();
+        ctx.restore();
+    }
+    ctx.restore();
 }

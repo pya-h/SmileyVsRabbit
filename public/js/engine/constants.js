@@ -20,8 +20,8 @@ export const MOVEMENT_PHYSICS = Object.freeze({
     DAMPING: 14,
 });
 
-/// Consistent ink outline stroke ratio derived from @cocopry vector packs.
-export const BASE_INK_WIDTH = 4.2;
+/// Consistent ink outline stroke ratio derived from @cocopry 043.tgs vector outlines (~1.6% of height).
+export const BASE_INK_WIDTH = 3.25;
 export const CHARACTER_BASE_SCALE = 1.08;
 
 export const CLASH_FREEZE_MS = 140;

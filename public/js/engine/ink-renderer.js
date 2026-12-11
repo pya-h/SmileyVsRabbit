@@ -31,12 +31,49 @@ export function traceCapsule(ctx, x1, y1, x2, y2, radius) {
     ctx.closePath();
 }
 
-export function renderTwoPassBody(ctx, inkWidth, partDrawers, applyRimShade = true) {
+export function traceTaperedEar(ctx, rootX, rootY, tipX, tipY, rootRadius, tipRadius, curveBend = 0) {
+    const dx = tipX - rootX;
+    const dy = tipY - rootY;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len;
+    const uy = dy / len;
+    const nx = -uy;
+    const ny = ux;
+
+    const midX = (rootX + tipX) * 0.5 + nx * curveBend;
+    const midY = (rootY + tipY) * 0.5 + ny * curveBend;
+    const bulgeR = Math.max(rootRadius, tipRadius) * 1.06;
+
+    ctx.moveTo(rootX - nx * rootRadius, rootY - ny * rootRadius);
+    ctx.quadraticCurveTo(
+        midX - nx * bulgeR,
+        midY - ny * bulgeR,
+        tipX - nx * tipRadius,
+        tipY - ny * tipRadius,
+    );
+    ctx.bezierCurveTo(
+        tipX - nx * tipRadius * 0.7 + ux * tipRadius * 1.25,
+        tipY - ny * tipRadius * 0.7 + uy * tipRadius * 1.25,
+        tipX + nx * tipRadius * 0.7 + ux * tipRadius * 1.25,
+        tipY + ny * tipRadius * 0.7 + uy * tipRadius * 1.25,
+        tipX + nx * tipRadius,
+        tipY + ny * tipRadius,
+    );
+    ctx.quadraticCurveTo(
+        midX + nx * bulgeR,
+        midY + ny * bulgeR,
+        rootX + nx * rootRadius,
+        rootY + ny * rootRadius,
+    );
+    ctx.closePath();
+}
+
+export function renderTwoPassBody(ctx, inkWidth, partDrawers, fillColor = PALETTE.BODY_WHITE) {
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    // pass 1: draw each part's outer black border individually to avoid winding-rule holes where joints overlap
+    // pass 1: stroke each part individually so overlapping joints never create even-odd holes
     ctx.fillStyle = PALETTE.INK;
     ctx.strokeStyle = PALETTE.INK;
     ctx.lineWidth = inkWidth * 2;
@@ -47,55 +84,102 @@ export function renderTwoPassBody(ctx, inkWidth, partDrawers, applyRimShade = tr
         ctx.stroke();
     }
 
-    // pass 2: paint seamless snow-white interiors with subtle @cocopry lower-left rim cel shading
+    // pass 2: crisp snow-white interior paint matching @cocopry sticker cels
+    const resolvedFill = typeof fillColor === 'string' ? fillColor : PALETTE.BODY_WHITE;
+    ctx.fillStyle = resolvedFill;
     for (const drawPart of partDrawers) {
         ctx.beginPath();
         drawPart(ctx);
-        ctx.fillStyle = applyRimShade ? PALETTE.BODY_SHADE : PALETTE.BODY_WHITE;
         ctx.fill();
-
-        if (applyRimShade) {
-            ctx.save();
-            ctx.beginPath();
-            drawPart(ctx);
-            ctx.clip();
-            ctx.translate(3.5, -4.0);
-            ctx.beginPath();
-            drawPart(ctx);
-            ctx.fillStyle = PALETTE.BODY_WHITE;
-            ctx.fill();
-            ctx.restore();
-        }
     }
 
     ctx.restore();
 }
 
-/**
- * Draw an overlapping limb whose shoulder root melts seamlessly into the white body
- * while its outer tip and sides carry the black outline.
- */
-export function drawSeamlessLimb(ctx, x1, y1, x2, y2, radius, inkWidth) {
-    const angle = Math.atan2(y2 - y1, x2 - x1);
+export function drawSeamlessLimb(ctx, x1, y1, x2, y2, radius, inkWidth, bend = 0) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const angle = Math.atan2(dy, dx);
     const perpX = Math.cos(angle + Math.PI / 2) * radius;
     const perpY = Math.sin(angle + Math.PI / 2) * radius;
+
+    const midX = (x1 + x2) * 0.5 + Math.cos(angle + Math.PI / 2) * bend;
+    const midY = (y1 + y2) * 0.5 + Math.sin(angle + Math.PI / 2) * bend;
 
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
     ctx.beginPath();
-    traceCapsule(ctx, x1, y1, x2, y2, radius);
+    ctx.moveTo(x1 + perpX, y1 + perpY);
+    ctx.quadraticCurveTo(midX + perpX, midY + perpY, x2 + perpX, y2 + perpY);
+    ctx.arc(x2, y2, radius, angle + Math.PI / 2, angle - Math.PI / 2, true);
+    ctx.quadraticCurveTo(midX - perpX, midY - perpY, x1 - perpX, y1 - perpY);
+    ctx.closePath();
     ctx.fillStyle = PALETTE.BODY_WHITE;
     ctx.fill();
 
     ctx.beginPath();
     ctx.moveTo(x1 + perpX, y1 + perpY);
+    ctx.quadraticCurveTo(midX + perpX, midY + perpY, x2 + perpX, y2 + perpY);
     ctx.arc(x2, y2, radius, angle + Math.PI / 2, angle - Math.PI / 2, true);
-    ctx.lineTo(x1 - perpX, y1 - perpY);
+    ctx.quadraticCurveTo(midX - perpX, midY - perpY, x1 - perpX, y1 - perpY);
     ctx.strokeStyle = PALETTE.INK;
     ctx.lineWidth = inkWidth;
     ctx.stroke();
 
+    ctx.restore();
+}
+
+export function drawBlushHashes(ctx, cx, cy, count = 3, span = 10, inkWidth = 2.0) {
+    ctx.save();
+    ctx.strokeStyle = PALETTE.BLUSH_STRIPE;
+    ctx.lineWidth = inkWidth;
+    ctx.lineCap = 'round';
+    const step = span / Math.max(1, count - 1);
+    const startX = cx - span * 0.5;
+    for (let i = 0; i < count; i++) {
+        const bx = startX + i * step;
+        ctx.beginPath();
+        ctx.moveTo(bx + 2.2, cy - 4.2);
+        ctx.lineTo(bx - 2.2, cy + 4.2);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+export function drawGooseEggBump(ctx, x, y, amount, inkWidth = 3.0) {
+    if (amount <= 0.04) {
+        return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(amount, amount);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.beginPath();
+    ctx.moveTo(-14, 6);
+    ctx.bezierCurveTo(-15, -18, 15, -18, 14, 6);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE.GOOSE_BUMP;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(-13, 4);
+    ctx.bezierCurveTo(-15, -18, 15, -18, 13, 4);
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.9;
+    ctx.stroke();
+
+    // tiny cartoon shine lines on swelling bump matching SP_081
+    ctx.strokeStyle = PALETTE.BLUSH_STRIPE;
+    ctx.lineWidth = inkWidth * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(-5, -8);
+    ctx.lineTo(-2, -11);
+    ctx.moveTo(3, -10);
+    ctx.lineTo(6, -7);
+    ctx.stroke();
     ctx.restore();
 }

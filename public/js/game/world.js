@@ -39,8 +39,8 @@ export class GameWorld {
         this.localPlayer = null;
         this.partnerPlayer = null;
         this.heldKeys = new Set();
-        this.earSpringL = new SpringDamper(-0.11);
-        this.earSpringR = new SpringDamper(0.13);
+        this.earSpringL = new SpringDamper(-0.14);
+        this.earSpringR = new SpringDamper(0.17);
         this.walkClock = 0;
         this.localEmote = null;
         this.localEmoteUntilMs = 0;
@@ -287,8 +287,8 @@ export class GameWorld {
         }
 
         const speedNorm = Math.hypot(this.localPlayer.vx, this.localPlayer.vy);
-        this.earSpringL.update(-0.11 - speedNorm * 0.25, 95, 7.5, dt);
-        this.earSpringR.update(0.13 - speedNorm * 0.22, 95, 7.5, dt);
+        this.earSpringL.update(-0.14 - speedNorm * 0.28, 95, 7.5, dt);
+        this.earSpringR.update(0.17 - speedNorm * 0.24, 95, 7.5, dt);
     }
 
     render(ctx, estServerNowMs, clientNowMs = performance.now()) {
@@ -399,12 +399,13 @@ export class GameWorld {
         basePose.scaleX = 1 - breathe * 0.6;
         basePose.lookX = 2.5;
         if (isWalking) {
-            basePose.offsetY = -Math.abs(stride) * 6;
+            basePose.offsetY = -Math.abs(stride) * 6.5;
+            basePose.rotation = stride * 0.035;
             basePose.legPhase = clock * 14;
-            basePose.legLiftL = Math.max(0, stride) * 4;
-            basePose.legLiftR = Math.max(0, -stride) * 4;
-            basePose.armL = { dx: -30 + stride * 8, dy: -26 };
-            basePose.armR = { dx: 30 - stride * 8, dy: -26 };
+            basePose.legLiftL = Math.max(0, stride) * 4.5;
+            basePose.legLiftR = Math.max(0, -stride) * 4.5;
+            basePose.armL = { dx: -25 + stride * 9, dy: -16 - stride * 4 };
+            basePose.armR = { dx: 25 - stride * 9, dy: -16 + stride * 4 };
         }
         if (p.character === 'rabbit' && isLocal) {
             basePose.earAngleL = this.earSpringL.value;
