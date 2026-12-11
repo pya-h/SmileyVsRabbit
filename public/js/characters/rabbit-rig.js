@@ -2,85 +2,88 @@ import { PALETTE } from '../engine/palette.js';
 import { bezierNode, blendShapeTable, clamp, lerp } from '../engine/morph.js';
 import {
     drawBlushHashes,
+    drawChinPinchArcs,
+    drawContactCrease,
     drawGooseEggBump,
     drawSeamlessLimb,
     renderTwoPassBody,
     traceClosedCubicLoop,
+    traceSeamlessArmPath,
     traceTaperedEar,
 } from '../engine/ink-renderer.js';
 
-// proportions derived directly from 043_AgAD8woAAktp7hA.tgs Group 5 (135x100 plump mochi head)
+// proportions matched to @cocopry 043.gif, SP_039, SP_068 & RR_018 plump horizontal mochi bun
 const HEAD_SHAPES = Object.freeze({
     idle_mochi: [
-        bezierNode(0, -48, -21, 0, 21, 0),
-        bezierNode(50, -24, -13, -15, 12, 14),
-        bezierNode(65, 13, 0, -15, 0, 16),
-        bezierNode(42, 39, 17, -6, -15, 5),
-        bezierNode(0, 45, 19, 0, -19, 0),
-        bezierNode(-42, 39, 15, 5, -17, -6),
-        bezierNode(-65, 13, 0, 16, 0, -15),
-        bezierNode(-50, -24, -12, 14, 13, -15),
+        bezierNode(0, -45, -24, 0, 24, 0),
+        bezierNode(52, -23, -14, -13, 12, 13),
+        bezierNode(67, 10, 0, -14, 0, 15),
+        bezierNode(44, 37, 18, -5, -16, 4),
+        bezierNode(0, 42, 20, 0, -20, 0),
+        bezierNode(-44, 37, 16, 4, -18, -5),
+        bezierNode(-67, 10, 0, 15, 0, -14),
+        bezierNode(-52, -23, -12, 13, 14, -13),
     ],
     wide_chomp: [
-        bezierNode(-2, -49, -24, 0, 25, -2),
-        bezierNode(58, -26, -13, -15, 14, 14),
-        bezierNode(72, 8, 0, -15, 0, 17),
-        bezierNode(46, 41, 18, -6, -15, 5),
-        bezierNode(-1, 46, 18, 0, -18, 0),
-        bezierNode(-42, 39, 15, 5, -17, -6),
-        bezierNode(-63, 13, 0, 16, 0, -15),
-        bezierNode(-53, -22, -11, 14, 13, -15),
+        bezierNode(-2, -47, -25, 0, 26, -2),
+        bezierNode(60, -25, -14, -14, 14, 14),
+        bezierNode(74, 8, 0, -15, 0, 17),
+        bezierNode(48, 39, 18, -6, -15, 5),
+        bezierNode(-1, 44, 19, 0, -19, 0),
+        bezierNode(-44, 37, 16, 4, -18, -5),
+        bezierNode(-65, 11, 0, 15, 0, -14),
+        bezierNode(-54, -22, -12, 13, 14, -14),
     ],
     mega_swallow_jaw: [
-        bezierNode(-6, -60, -22, 0, 24, -2),
-        bezierNode(56, -38, -15, -16, 17, 16),
-        bezierNode(74, 12, 0, -19, 0, 19),
-        bezierNode(50, 54, 18, -8, -18, 7),
-        bezierNode(2, 60, 20, 0, -20, 0),
-        bezierNode(-45, 49, 16, 7, -18, -8),
-        bezierNode(-66, 12, 0, 18, 0, -18),
-        bezierNode(-54, -32, -14, 16, 14, -16),
+        bezierNode(-6, -66, -25, 0, 27, -2),
+        bezierNode(64, -42, -17, -17, 18, 17),
+        bezierNode(82, 12, 0, -22, 0, 22),
+        bezierNode(56, 58, 20, -9, -20, 8),
+        bezierNode(2, 65, 22, 0, -22, 0),
+        bezierNode(-50, 53, 18, 8, -20, -9),
+        bezierNode(-74, 12, 0, 20, 0, -20),
+        bezierNode(-60, -36, -16, 17, 16, -17),
     ],
     stuffed_bulging_cheeks: [
-        bezierNode(0, -49, -24, 0, 24, 0),
-        bezierNode(61, -23, -14, -15, 16, 16),
-        bezierNode(82, 16, 0, -16, 0, 17),
-        bezierNode(52, 45, 22, -5, -18, 4),
-        bezierNode(0, 49, 20, 0, -20, 0),
-        bezierNode(-52, 45, 18, 4, -22, -5),
-        bezierNode(-82, 16, 0, 17, 0, -16),
-        bezierNode(-61, -23, -16, 16, 14, -15),
+        bezierNode(0, -56, -28, 0, 28, 0),
+        bezierNode(72, -28, -16, -17, 18, 18),
+        bezierNode(92, 15, 0, -19, 0, 20),
+        bezierNode(58, 49, 24, -6, -20, 5),
+        bezierNode(0, 53, 24, 0, -24, 0),
+        bezierNode(-58, 49, 20, 5, -24, -6),
+        bezierNode(-92, 15, 0, 20, 0, -19),
+        bezierNode(-72, -28, -18, 18, 16, -17),
     ],
     // concave top dent matching RaniRabbit #044 carrot smash
     pancake_squashed_dome: [
-        bezierNode(0, -10, -22, 0, 22, 0),
-        bezierNode(56, -21, -18, -5, 22, 4),
-        bezierNode(88, 9, 0, -11, 0, 11),
-        bezierNode(56, 28, 22, -4, -18, 4),
+        bezierNode(0, -10, -24, 0, 24, 0),
+        bezierNode(58, -21, -18, -5, 22, 4),
+        bezierNode(90, 9, 0, -11, 0, 11),
+        bezierNode(58, 28, 22, -4, -18, 4),
         bezierNode(0, 31, 22, 0, -22, 0),
-        bezierNode(-56, 28, 18, 4, -22, -4),
-        bezierNode(-88, 9, 0, 11, 0, -11),
-        bezierNode(-56, -21, -22, 4, 18, -5),
+        bezierNode(-58, 28, 18, 4, -22, -4),
+        bezierNode(-90, 9, 0, 11, 0, -11),
+        bezierNode(-58, -21, -22, 4, 18, -5),
     ],
     melted_puddle: [
-        bezierNode(0, -18, -24, 1, 24, 1),
-        bezierNode(58, -11, -18, -4, 24, 6),
-        bezierNode(94, 16, 0, -9, 0, 9),
-        bezierNode(62, 29, 24, -2, -22, 2),
-        bezierNode(0, 31, 24, 0, -24, 0),
-        bezierNode(-62, 29, 22, 2, -24, -2),
-        bezierNode(-94, 16, 0, 9, 0, -9),
-        bezierNode(-58, -11, -24, 6, 18, -4),
+        bezierNode(0, -20, -26, 1, 26, 1),
+        bezierNode(62, -12, -18, -4, 24, 6),
+        bezierNode(96, 15, 0, -9, 0, 9),
+        bezierNode(64, 30, 24, -2, -22, 2),
+        bezierNode(0, 32, 24, 0, -24, 0),
+        bezierNode(-64, 30, 22, 2, -24, -2),
+        bezierNode(-96, 15, 0, 9, 0, -9),
+        bezierNode(-62, -12, -24, 6, 18, -4),
     ],
     cheek_squish_right: [
-        bezierNode(-4, -47, -24, 0, 22, 0),
-        bezierNode(42, -25, -11, -14, 6, 12),
-        bezierNode(46, 12, 0, -15, 0, 15),
-        bezierNode(36, 39, 8, -6, -14, 5),
-        bezierNode(-2, 45, 18, 0, -19, 0),
-        bezierNode(-44, 39, 15, 5, -17, -6),
-        bezierNode(-66, 13, 0, 16, 0, -15),
-        bezierNode(-55, -22, -11, 14, 13, -15),
+        bezierNode(-4, -45, -24, 0, 22, 0),
+        bezierNode(42, -24, -11, -13, 6, 12),
+        bezierNode(47, 10, 0, -14, 0, 14),
+        bezierNode(36, 37, 8, -6, -14, 5),
+        bezierNode(-2, 42, 19, 0, -20, 0),
+        bezierNode(-46, 37, 16, 4, -18, -5),
+        bezierNode(-68, 10, 0, 15, 0, -14),
+        bezierNode(-55, -22, -12, 13, 14, -13),
     ],
 });
 
@@ -94,9 +97,10 @@ export function createDefaultRabbitPose() {
         headX: 0,
         headY: 0,
         headRot: 0,
-        earAngleL: -0.14,
-        earAngleR: 0.17,
+        earAngleL: -0.22,
+        earAngleR: 0.23,
         earStretch: 1,
+        earTipFold: 0,
         lookX: 0,
         lookY: 0,
         morph: {},
@@ -116,10 +120,10 @@ export function createDefaultRabbitPose() {
     };
 }
 
-export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
+export function drawRabbit(ctx, poseInput, inkWidth = 2.75) {
     const p = { ...createDefaultRabbitPose(), ...poseInput };
     const headBaseX = p.headX;
-    const headBaseY = lerp(-72, -33, p.squashPuddle) + p.headY;
+    const headBaseY = lerp(-70, -33, p.squashPuddle) + p.headY;
     const headNodes = blendShapeTable(HEAD_SHAPES.idle_mochi, HEAD_SHAPES, p.morph);
     const torsoSquash = 1 - p.squashPuddle * 0.72;
 
@@ -128,77 +132,23 @@ export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
     ctx.rotate(p.rotation);
     ctx.scale(p.scaleX, p.scaleY);
 
-    const shoulderY = lerp(-32, -12, p.squashPuddle);
-    const shoulderX = lerp(24, 38, p.squashPuddle);
+    const shoulderY = lerp(-32, -13, p.squashPuddle);
+    const shoulderX = lerp(22, 38, p.squashPuddle);
     const armLBehindChin = p.armL.dy >= shoulderY + 3;
     const armRBehindChin = p.armR.dy >= shoulderY + 3;
 
-    // pass A: compact chibi torso & stubby marshmallow feet underneath the head's chin contour
-    if (p.squashPuddle < 0.88) {
-        const drawTorso = (c) => {
-            const legStrut = Math.sin(p.legPhase) * 5.5;
-            const liftL = p.legLiftL;
-            const liftR = p.legLiftR;
-            const hipHalf = lerp(28, 44, p.squashPuddle);
-            const waistY = lerp(-39, -18, p.squashPuddle);
-
-            c.moveTo(-22, waistY);
-            c.bezierCurveTo(
-                -27,
-                waistY + 11 * torsoSquash,
-                -hipHalf,
-                -15 * torsoSquash,
-                -25 - legStrut * 0.35,
-                -6 - liftL,
-            );
-            c.bezierCurveTo(-26 - legStrut * 0.35, 1.5 - liftL, -4.5, 1.5 - liftL, -4.5, -7.5 - liftL * 0.4);
-            c.lineTo(4.5, -7.5 - liftR * 0.4);
-            c.bezierCurveTo(4.5, 1.5 - liftR, 26 + legStrut * 0.35, 1.5 - liftR, 25 + legStrut * 0.35, -6 - liftR);
-            c.bezierCurveTo(
-                hipHalf,
-                -15 * torsoSquash,
-                27,
-                waistY + 11 * torsoSquash,
-                22,
-                waistY,
-            );
-            c.closePath();
-        };
-
-        renderTwoPassBody(ctx, inkWidth, [drawTorso]);
-
-        if (p.squashPuddle < 0.65) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(0, -12);
-            ctx.lineTo(0, -3.5);
-            ctx.strokeStyle = PALETTE.INK;
-            ctx.lineWidth = inkWidth * 0.92;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-            ctx.restore();
-        }
-    }
-
-    // resting arms tuck cleanly under the chin line and flare gently at the sides like SR_014 / SP_039
-    if (armLBehindChin) {
-        drawSeamlessLimb(ctx, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 6.9, inkWidth * 0.94, 1.5);
-    }
-    if (armRBehindChin) {
-        drawSeamlessLimb(ctx, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 6.9, inkWidth * 0.94, -1.5);
-    }
-
-    // pass B: unified head + close-set tapered bunny ears drawn with crisp chin contour over torso
     const dentedFactor = clamp(p.morph.pancake_squashed_dome || 0, 0, 1);
-    const sweptBack = p.expression === 'mega_swallow' ? -0.58 : 0;
-    const earAngleL = p.earAngleL + sweptBack - dentedFactor * 0.48;
-    const earAngleR = p.earAngleR + sweptBack * 0.85 + dentedFactor * 0.48;
-    const earLen = lerp(42, 31, dentedFactor) * p.earStretch;
-    const earRootR = lerp(7.8, 6.4, clamp(p.earStretch - 1, 0, 1));
-    const earTipR = lerp(8.5, 6.9, clamp(p.earStretch - 1, 0, 1));
+    const isMegaSwallow = p.expression === 'mega_swallow';
+    const sweptBack = isMegaSwallow ? -0.78 : 0;
+    const earAngleL = p.earAngleL + sweptBack - dentedFactor * 0.45;
+    const earAngleR = p.earAngleR + sweptBack * 0.88 + dentedFactor * 0.45;
+    const earLen = lerp(37, 29, dentedFactor) * p.earStretch;
+    const earRootR = lerp(7.2, 6.0, clamp(p.earStretch - 1, 0, 1));
+    const earTipR = lerp(8.9, 7.2, clamp(p.earStretch - 1, 0, 1));
+    const tipFold = clamp(p.earTipFold || 0, 0, 1);
 
-    const crownOffsetY = lerp(-43, -13, Math.max(dentedFactor, p.squashPuddle));
-    const earSpread = lerp(8.1, 24, dentedFactor);
+    const crownOffsetY = lerp(-41, -13, Math.max(dentedFactor, p.squashPuddle));
+    const earSpread = lerp(9.0, 24, dentedFactor);
     const leftRootLocal = rotatePoint(-earSpread, crownOffsetY + 4, p.headRot);
     const rightRootLocal = rotatePoint(earSpread, crownOffsetY + 4, p.headRot);
     const leftTipLocal = rotatePoint(
@@ -212,6 +162,37 @@ export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
         p.headRot,
     );
 
+    const drawTorso = (c) => {
+        const legStrut = Math.sin(p.legPhase) * 5.2;
+        const liftL = p.legLiftL;
+        const liftR = p.legLiftR;
+        const hipHalf = lerp(26, 44, p.squashPuddle);
+        const waistY = lerp(-40, -18, p.squashPuddle);
+
+        c.moveTo(-21.5, waistY);
+        c.bezierCurveTo(
+            -25,
+            waistY + 12 * torsoSquash,
+            -hipHalf,
+            -14 * torsoSquash,
+            -24 - legStrut * 0.35,
+            -5.5 - liftL,
+        );
+        c.bezierCurveTo(-24 - legStrut * 0.35, 1.5 - liftL, -7.5, 1.5 - liftL, -7.0, -7.0 - liftL * 0.45);
+        // clean open inverted-U arch between chibi legs (no vertical slit)
+        c.quadraticCurveTo(0, -13.0 - (liftL + liftR) * 0.2, 7.0, -7.0 - liftR * 0.45);
+        c.bezierCurveTo(7.5, 1.5 - liftR, 24 + legStrut * 0.35, 1.5 - liftR, 24 + legStrut * 0.35, -5.5 - liftR);
+        c.bezierCurveTo(
+            hipHalf,
+            -14 * torsoSquash,
+            25,
+            waistY + 12 * torsoSquash,
+            21.5,
+            waistY,
+        );
+        c.closePath();
+    };
+
     const drawLeftEar = (c) => {
         traceTaperedEar(
             c,
@@ -221,7 +202,8 @@ export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
             headBaseY + leftTipLocal.y,
             earRootR,
             earTipR,
-            -1.4,
+            -1.3,
+            tipFold,
         );
     };
     const drawRightEar = (c) => {
@@ -233,7 +215,8 @@ export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
             headBaseY + rightTipLocal.y,
             earRootR,
             earTipR,
-            1.4,
+            1.3,
+            -tipFold,
         );
     };
     const drawHead = (c) => {
@@ -241,7 +224,35 @@ export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
         traceClosedCubicLoop(c, transformedHead);
     };
 
-    renderTwoPassBody(ctx, inkWidth, [drawLeftEar, drawRightEar, drawHead]);
+    // unified marshmallow silhouette merges torso, resting arms, ears, and head with zero joint seams
+    const bodyParts = [];
+    if (p.squashPuddle < 0.72) {
+        bodyParts.push(drawTorso);
+    }
+    if (armLBehindChin) {
+        bodyParts.push((c) => traceSeamlessArmPath(c, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 7.1, 6.4, 1.4));
+    }
+    if (armRBehindChin) {
+        bodyParts.push((c) => traceSeamlessArmPath(c, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 7.1, 6.4, -1.4));
+    }
+    bodyParts.push(drawLeftEar, drawRightEar, drawHead);
+
+    renderTwoPassBody(ctx, inkWidth, bodyParts);
+
+    // open throat only for unmorphed upright poses so heavy morphs keep crisp full chin geometry
+    const isUnmorphedNeck = !p.morph.mega_swallow_jaw
+        && !p.morph.pancake_squashed_dome
+        && !p.morph.stuffed_bulging_cheeks
+        && !p.morph.cheek_squish_right
+        && !p.morph.melted_puddle
+        && Math.abs(p.headRot) < 0.05
+        && p.squashPuddle < 0.2;
+    if (isUnmorphedNeck && !isMegaSwallow && p.expression !== 'chomp_teeth') {
+        ctx.save();
+        ctx.translate(headBaseX, headBaseY);
+        drawChinPinchArcs(ctx, 14.5, 42.0, inkWidth);
+        ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(headBaseX, headBaseY);
@@ -252,12 +263,11 @@ export function drawRabbit(ctx, poseInput, inkWidth = 3.25) {
     drawRabbitFace(ctx, p, headNodes, inkWidth);
     ctx.restore();
 
-    // raised/active arms draw cleanly in the foreground so hands can wave, hug, slap, or rub cheeks
     if (!armLBehindChin) {
-        drawSeamlessLimb(ctx, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 6.9, inkWidth * 0.94, -1.8);
+        drawSeamlessLimb(ctx, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 6.7, inkWidth * 0.96, -1.6);
     }
     if (!armRBehindChin) {
-        drawSeamlessLimb(ctx, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 6.9, inkWidth * 0.94, 1.8);
+        drawSeamlessLimb(ctx, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 6.7, inkWidth * 0.96, 1.6);
     }
 
     ctx.restore();
@@ -271,14 +281,14 @@ function drawRabbitFace(ctx, p, headNodes, inkWidth) {
 
     if (p.expression !== 'mega_swallow') {
         const cheekSpread = p.morph.stuffed_bulging_cheeks
-            ? 48
+            ? 56
             : p.morph.pancake_squashed_dome
-                ? 46
+                ? 48
                 : 38.5;
         const rightSquish = p.morph.cheek_squish_right ? 10 * p.morph.cheek_squish_right : 0;
-        const cheekY = p.morph.pancake_squashed_dome ? 7 : 7.5;
-        const rx = 14.4 * p.blushScale;
-        const ry = 13.2 * p.blushScale;
+        const cheekY = p.morph.pancake_squashed_dome ? 7 : 6.5;
+        const rx = 16.0 * p.blushScale;
+        const ry = 14.4 * p.blushScale;
 
         ctx.fillStyle = isTantrum ? PALETTE.ANGRY_FLUSH : PALETTE.CHEEK_BLUSH;
         ctx.beginPath();
@@ -289,13 +299,16 @@ function drawRabbitFace(ctx, p, headNodes, inkWidth) {
         ctx.fill();
 
         if (showHashes) {
-            drawBlushHashes(ctx, -cheekSpread + lx * 0.35, cheekY + ly * 0.3, 3, 11, inkWidth * 0.58);
-            drawBlushHashes(ctx, cheekSpread - rightSquish + lx * 0.35, cheekY + ly * 0.3, 3, 11, inkWidth * 0.58);
+            drawBlushHashes(ctx, -cheekSpread + lx * 0.35, cheekY + ly * 0.3, 3, 11, inkWidth * 0.62);
+            drawBlushHashes(ctx, cheekSpread - rightSquish + lx * 0.35, cheekY + ly * 0.3, 3, 11, inkWidth * 0.62);
         }
     } else {
         ctx.fillStyle = PALETTE.CHEEK_BLUSH;
         ctx.beginPath();
-        ctx.arc(-40, -24, 12.5, 0, Math.PI * 2);
+        ctx.ellipse(-44, -27, 15.5, 13.0, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(38, -22, 13.0, 11.5, 0.18, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -305,20 +318,16 @@ function drawRabbitFace(ctx, p, headNodes, inkWidth) {
 
     if (p.cheekIndentAmount > 0.05) {
         const side = p.cheekIndentSide || 1;
-        ctx.save();
-        ctx.strokeStyle = PALETTE.INK;
-        ctx.lineWidth = inkWidth * 0.85;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(
-            side * 42,
-            5,
-            17,
+        drawContactCrease(
+            ctx,
+            side * 40,
+            4,
+            19,
             side > 0 ? Math.PI * 0.65 : -Math.PI * 0.35,
             side > 0 ? Math.PI * 1.35 : Math.PI * 0.35,
+            side * -4.5,
+            inkWidth,
         );
-        ctx.stroke();
-        ctx.restore();
     }
 
     if (p.expression === 'mega_swallow') {
@@ -331,6 +340,11 @@ function drawRabbitFace(ctx, p, headNodes, inkWidth) {
         return;
     }
 
+    if (p.expression === 'half_swallow') {
+        drawRabbitHalfSwallowFace(ctx, headNodes, p.stuffedMini, lx, ly, inkWidth);
+        return;
+    }
+
     if (p.expression === 'stuffed' && p.stuffedMini) {
         drawStuffedSmileyPeek(ctx, p.stuffedMini, inkWidth);
         return;
@@ -338,7 +352,7 @@ function drawRabbitFace(ctx, p, headNodes, inkWidth) {
 
     const dented = p.morph.pancake_squashed_dome || 0;
     const eyeY = lerp(-8.5, 1.5, dented) + ly;
-    const eyeSpread = 12.2;
+    const eyeSpread = 13.6;
     drawRabbitEyes(ctx, p.expression, eyeSpread, lx, eyeY, inkWidth);
     drawRabbitNoseAndMouth(ctx, p.expression, lx, eyeY + 4.8, inkWidth, p.stuffedMini);
 }
@@ -451,11 +465,11 @@ function drawRabbitEyes(ctx, expression, spread, lx, eyeY, inkWidth) {
             ctx.fill();
         }
     } else {
-        // exact 043.tgs vertical-oval solid black bead eyes
+        // exact 043.gif rounded oval solid black bead eyes
         for (const side of [-1, 1]) {
             const ex = side * spread + lx;
             ctx.beginPath();
-            ctx.ellipse(ex, eyeY, 2.8, 4.2, 0, 0, Math.PI * 2);
+            ctx.ellipse(ex, eyeY, 3.2, 3.9, 0, 0, Math.PI * 2);
             ctx.fill();
         }
     }
@@ -476,13 +490,13 @@ function drawRabbitNoseAndMouth(ctx, expression, lx, baseY, inkWidth, stuffedMin
         return;
     }
 
-    // signature rounded triangular bunny nose pad right between lower eyes (043.tgs path 5)
+    // signature rounded pill bunny nose pad right between lower eyes (043.gif)
     if (!stuffedMini) {
         ctx.beginPath();
-        ctx.moveTo(lx - 3.4, baseY - 1.2);
-        ctx.quadraticCurveTo(lx, baseY - 2.3, lx + 3.4, baseY - 1.2);
-        ctx.quadraticCurveTo(lx + 2.7, baseY + 1.8, lx, baseY + 2.2);
-        ctx.quadraticCurveTo(lx - 2.7, baseY + 1.8, lx - 3.4, baseY - 1.2);
+        ctx.moveTo(lx - 3.6, baseY - 1.3);
+        ctx.quadraticCurveTo(lx, baseY - 2.4, lx + 3.6, baseY - 1.3);
+        ctx.quadraticCurveTo(lx + 2.8, baseY + 1.9, lx, baseY + 2.3);
+        ctx.quadraticCurveTo(lx - 2.8, baseY + 1.9, lx - 3.6, baseY - 1.3);
         ctx.closePath();
         ctx.fill();
     }
@@ -552,15 +566,26 @@ function drawRabbitNoseAndMouth(ctx, expression, lx, baseY, inkWidth, stuffedMin
         ctx.lineTo(lx, baseY + 7.5);
         ctx.stroke();
         ctx.beginPath();
-        ctx.roundRect(lx - 12, baseY + 8, 24, 9.5, 4.5);
+        ctx.roundRect(lx - 14, baseY + 7.5, 28, 10.5, 5);
         ctx.fillStyle = PALETTE.BODY_WHITE;
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(lx - 4.2, baseY + 8.5);
-        ctx.lineTo(lx - 4.2, baseY + 17);
-        ctx.moveTo(lx + 4.2, baseY + 8.5);
-        ctx.lineTo(lx + 4.2, baseY + 17);
+        ctx.moveTo(lx - 6.5, baseY + 8);
+        ctx.lineTo(lx - 6.5, baseY + 17.5);
+        ctx.moveTo(lx, baseY + 8);
+        ctx.lineTo(lx, baseY + 17.5);
+        ctx.moveTo(lx + 6.5, baseY + 8);
+        ctx.lineTo(lx + 6.5, baseY + 17.5);
+        ctx.stroke();
+        // RaniRabbit #054 cheek sweat drop on far side
+        ctx.beginPath();
+        ctx.moveTo(lx - 27, baseY - 2);
+        ctx.bezierCurveTo(lx - 22, baseY + 6, lx - 22, baseY + 12, lx - 27, baseY + 14);
+        ctx.bezierCurveTo(lx - 32, baseY + 12, lx - 32, baseY + 6, lx - 27, baseY - 2);
+        ctx.closePath();
+        ctx.fillStyle = PALETTE.BODY_WHITE;
+        ctx.fill();
         ctx.stroke();
     } else if (expression === 'tantrum') {
         ctx.beginPath();
@@ -601,11 +626,11 @@ function drawRabbitNoseAndMouth(ctx, expression, lx, baseY, inkWidth, stuffedMin
         ctx.quadraticCurveTo(lx, baseY + 11.2, lx + 4, baseY + 15);
         ctx.stroke();
     } else if (!stuffedMini) {
-        // exact 043.tgs calm bunny philtrum dropping straight down without a bottom crossbar
-        ctx.lineWidth = inkWidth * 0.68;
+        // exact 043.gif calm bunny philtrum dropping straight down without a bottom crossbar
+        ctx.lineWidth = inkWidth * 0.65;
         ctx.beginPath();
-        ctx.moveTo(lx, baseY + 1.4);
-        ctx.lineTo(lx, baseY + 14.5);
+        ctx.moveTo(lx, baseY + 1.5);
+        ctx.lineTo(lx, baseY + 14.8);
         ctx.stroke();
     }
 
@@ -614,26 +639,30 @@ function drawRabbitNoseAndMouth(ctx, expression, lx, baseY, inkWidth, stuffedMin
 
 function drawRabbitChompFace(ctx, headNodes, lx, ly, inkWidth) {
     ctx.save();
-    // intense slanted > < chomp eyes matching Spoiled_Rabbit #01 & Sptlee #027
+    // determined squinting eyes + wide side-jaw chomp matching 001.gif & Sptlee #027
     ctx.strokeStyle = PALETTE.INK;
+    ctx.fillStyle = PALETTE.INK;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = inkWidth * 0.88;
+    ctx.lineWidth = inkWidth * 0.92;
     for (const side of [-1, 1]) {
         const ex = side * 12 + lx * 0.4;
-        const ey = -17 + ly;
+        const ey = -19 + ly;
         ctx.beginPath();
-        ctx.moveTo(ex - side * 5.5, ey - 3.2);
-        ctx.lineTo(ex + side * 4.2, ey + 0.5);
-        ctx.lineTo(ex - side * 5.0, ey + 3.6);
+        ctx.moveTo(ex - side * 5.2, ey - 3.0);
+        ctx.lineTo(ex + side * 4.2, ey + 0.4);
+        ctx.lineTo(ex - side * 4.8, ey + 3.4);
         ctx.stroke();
     }
 
-    // nose & upper lip tucked right above the wide side-jaw cutout
-    ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
-    ctx.ellipse(10, -11, 3.6, 2.3, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(11, -13, 3.8, 2.4, -0.08, 0, Math.PI * 2);
     ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(11, -11);
+    ctx.lineTo(11, -4);
+    ctx.lineWidth = inkWidth * 0.72;
+    ctx.stroke();
 
     // clip chomp cavity cleanly to the right side of the mochi head contour matching SR_001 / SP_027
     ctx.save();
@@ -643,7 +672,11 @@ function drawRabbitChompFace(ctx, headNodes, lx, ly, inkWidth) {
 
     const traceChompJaw = (c) => {
         c.beginPath();
-        c.ellipse(39, 13, 34, 27, 0.14, 0, Math.PI * 2);
+        c.moveTo(4, 1);
+        c.bezierCurveTo(18, -17, 68, -16, 75, 10);
+        c.bezierCurveTo(78, 35, 34, 46, 10, 32);
+        c.bezierCurveTo(-2, 24, -4, 10, 4, 1);
+        c.closePath();
     };
 
     traceChompJaw(ctx);
@@ -655,24 +688,24 @@ function drawRabbitChompFace(ctx, headNodes, lx, ly, inkWidth) {
     ctx.clip();
     ctx.fillStyle = PALETTE.TONGUE;
     ctx.beginPath();
-    ctx.ellipse(32, 31, 24, 15, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(36, 30, 28, 16, 0.08, 0, Math.PI * 2);
     ctx.fill();
 
     // bunny buck teeth biting down at top of jaw
     ctx.fillStyle = PALETTE.BODY_WHITE;
     ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = inkWidth * 0.82;
+    ctx.lineWidth = inkWidth * 0.85;
     ctx.beginPath();
-    ctx.moveTo(19, -14);
-    ctx.bezierCurveTo(18, -2, 29, -2, 29, -10);
-    ctx.bezierCurveTo(29, -2, 40, -2, 39, -14);
+    ctx.moveTo(21, -15);
+    ctx.bezierCurveTo(20, -2, 31, -2, 31, -10);
+    ctx.bezierCurveTo(31, -2, 42, -2, 41, -15);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
     traceChompJaw(ctx);
-    ctx.lineWidth = inkWidth * 0.95;
+    ctx.lineWidth = inkWidth * 0.98;
     ctx.strokeStyle = PALETTE.INK;
     ctx.stroke();
 
@@ -688,18 +721,18 @@ function drawRabbitMegaMouth(ctx, headNodes, inkWidth) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.ellipse(0, -45, 2.8, 3.8, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(-2, -52, 3.0, 4.0, -0.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(17, -43, 2.8, 3.8, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(16, -50, 3.0, 4.0, -0.15, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.ellipse(9, -38, 3.4, 2.0, 0, 0, Math.PI * 2);
+    ctx.ellipse(8, -45, 3.6, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(9, -36);
-    ctx.lineTo(10, -28);
+    ctx.moveTo(8, -43);
+    ctx.lineTo(9, -34);
     ctx.lineWidth = inkWidth * 0.75;
     ctx.stroke();
 
@@ -711,10 +744,10 @@ function drawRabbitMegaMouth(ctx, headNodes, inkWidth) {
 
     const drawMawPath = (c) => {
         c.beginPath();
-        c.moveTo(-16, -24);
-        c.bezierCurveTo(18, -34, 68, -22, 72, 14);
-        c.bezierCurveTo(70, 50, 16, 58, -16, 44);
-        c.bezierCurveTo(-34, 34, -34, -12, -16, -24);
+        c.moveTo(-24, -29);
+        c.bezierCurveTo(18, -42, 74, -28, 79, 12);
+        c.bezierCurveTo(77, 54, 18, 63, -22, 48);
+        c.bezierCurveTo(-44, 36, -44, -15, -24, -29);
         c.closePath();
     };
 
@@ -726,27 +759,32 @@ function drawRabbitMegaMouth(ctx, headNodes, inkWidth) {
     drawMawPath(ctx);
     ctx.clip();
 
-    ctx.fillStyle = PALETTE.MOUTH_THROAT;
+    // iconic Sptlee #068 black throat arch + hanging uvula
+    ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
-    ctx.ellipse(-6, 4, 24, 22, 0, 0, Math.PI * 2);
+    ctx.moveTo(-40, 14);
+    ctx.bezierCurveTo(-38, -22, -16, -24, -10, -10);
+    ctx.bezierCurveTo(-8, -2, -1, -2, 0, -10);
+    ctx.bezierCurveTo(4, -22, 22, -14, 20, 14);
+    ctx.closePath();
     ctx.fill();
 
     // large pink tongue filling lower half of mouth matching Sptlee #068
     ctx.fillStyle = PALETTE.TONGUE;
     ctx.beginPath();
-    ctx.ellipse(16, 36, 42, 27, 0.12, 0, Math.PI * 2);
+    ctx.ellipse(14, 41, 48, 30, 0.10, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = inkWidth * 0.72;
+    ctx.lineWidth = inkWidth * 0.85;
     ctx.stroke();
 
     // double rounded rabbit buck teeth at top rim
     ctx.fillStyle = PALETTE.BODY_WHITE;
-    ctx.lineWidth = inkWidth * 0.8;
+    ctx.lineWidth = inkWidth * 0.85;
     ctx.beginPath();
-    ctx.moveTo(14, -29);
-    ctx.bezierCurveTo(13, -15, 24, -15, 24, -24);
-    ctx.bezierCurveTo(24, -15, 35, -15, 34, -28);
+    ctx.moveTo(14, -36);
+    ctx.bezierCurveTo(13, -19, 25, -19, 25, -29);
+    ctx.bezierCurveTo(25, -19, 37, -19, 36, -34);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -754,7 +792,7 @@ function drawRabbitMegaMouth(ctx, headNodes, inkWidth) {
     ctx.restore();
 
     drawMawPath(ctx);
-    ctx.lineWidth = inkWidth * 0.96;
+    ctx.lineWidth = inkWidth * 1.02;
     ctx.strokeStyle = PALETTE.INK;
     ctx.stroke();
     ctx.restore();
@@ -762,61 +800,159 @@ function drawRabbitMegaMouth(ctx, headNodes, inkWidth) {
     ctx.restore();
 }
 
-function drawStuffedSmileyPeek(ctx, mini, inkWidth) {
-    const popScale = mini.scale ?? 1;
+function drawRabbitHalfSwallowFace(ctx, headNodes, mini, lx, ly, inkWidth) {
+    const pop = mini?.scale ?? 1;
     ctx.save();
-    ctx.strokeStyle = PALETTE.INK;
     ctx.fillStyle = PALETTE.INK;
+    ctx.strokeStyle = PALETTE.INK;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = inkWidth * 0.8;
+
+    // calm bead eyes & Y-nose sitting right above the swallowed partner (RaniRabbit #019)
     for (const side of [-1, 1]) {
         ctx.beginPath();
-        ctx.arc(-18 + side * 9, -25, 4.4, Math.PI * 1.12, Math.PI * 1.88);
-        ctx.stroke();
+        ctx.ellipse(side * 12.5 + lx * 0.3, -18 + ly, 3.2, 4.0, 0, 0, Math.PI * 2);
+        ctx.fill();
     }
     ctx.beginPath();
-    ctx.ellipse(-18, -19, 3.0, 1.9, 0, 0, Math.PI * 2);
+    ctx.ellipse(lx * 0.3, -12 + ly, 4.2, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = inkWidth * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(lx * 0.3, -9.5 + ly);
+    ctx.lineTo(lx * 0.3, -1 + ly);
+    ctx.stroke();
+
+    // round open lower mouth holding pale-blue shaded mini Smiley (RaniRabbit #019)
+    const traceHole = (c) => {
+        c.beginPath();
+        c.ellipse(0, 18, 25, 21, 0, 0, Math.PI * 2);
+    };
+    traceHole(ctx);
+    ctx.fillStyle = PALETTE.MOUTH_CAVITY;
+    ctx.fill();
+
+    ctx.save();
+    traceHole(ctx);
+    ctx.clip();
+
+    // tiny buck teeth at top rim
+    ctx.fillStyle = PALETTE.BODY_WHITE;
+    ctx.lineWidth = inkWidth * 0.78;
+    ctx.beginPath();
+    ctx.ellipse(-4, -2, 5, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(4, -2, 5, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // pale-blue shaded cozy mini Smiley tucked happily inside mouth
+    ctx.save();
+    ctx.translate(0, 21);
+    ctx.scale(pop, pop);
+    ctx.fillStyle = '#CBE2EB';
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.85;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 17.5, 14.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.INK;
+    ctx.beginPath();
+    ctx.arc(-5, -2, 1.8, 0, Math.PI * 2);
+    ctx.arc(4, -2, 1.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(-18, -17);
-    ctx.lineTo(-18, -10);
+    ctx.arc(-0.5, 1.5, 6.5, 0.1 * Math.PI, 0.9 * Math.PI);
     ctx.stroke();
     ctx.restore();
 
-    ctx.save();
-    ctx.translate(18, 5);
-    ctx.scale(popScale, popScale);
+    ctx.restore();
 
-    // radial cheek pucker tension creases matching RaniRabbit #018 / Sptlee #112
+    traceHole(ctx);
+    ctx.lineWidth = inkWidth * 0.95;
     ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = inkWidth * 0.68;
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawStuffedSmileyPeek(ctx, mini, inkWidth) {
+    const popScale = mini.scale ?? 1;
+
+    // stretched whole-Smiley silhouette inside Rabbit's face + curved elastic folds matching RaniRabbit #018
+    ctx.save();
+    ctx.translate(4, -5);
+    ctx.scale(popScale, popScale);
     ctx.lineCap = 'round';
-    for (let i = 0; i < 6; i++) {
-        const angle = (i / 6) * Math.PI * 2 + 0.35;
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + 0.3;
+        const r0 = 23;
+        const r1 = 33;
+        const x0 = Math.cos(angle) * r0;
+        const y0 = Math.sin(angle) * r0 * 0.86;
+        const x1 = Math.cos(angle) * r1;
+        const y1 = Math.sin(angle) * r1 * 0.86;
+        const cx = (x0 + x1) * 0.5 - Math.sin(angle) * 4;
+        const cy = (y0 + y1) * 0.5 + Math.cos(angle) * 4;
+
+        ctx.strokeStyle = PALETTE.CONTACT_TINT;
+        ctx.lineWidth = inkWidth * 1.4;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * 22, Math.sin(angle) * 18);
-        ctx.lineTo(Math.cos(angle) * 31, Math.sin(angle) * 25);
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.INK;
+        ctx.lineWidth = inkWidth * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
     }
 
+    // mini Smiley head + stubby limbs pressing outward through Rabbit's cheek dough
     ctx.fillStyle = PALETTE.BODY_WHITE;
-    ctx.lineWidth = inkWidth * 0.85;
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.9;
     ctx.beginPath();
-    ctx.arc(0, -1, 18.5, 0, Math.PI * 2);
+    ctx.moveTo(-13, 8);
+    ctx.bezierCurveTo(-18, 16, -24, 24, -14, 26);
+    ctx.bezierCurveTo(-8, 27, -6, 19, -5, 16);
+    ctx.lineTo(5, 16);
+    ctx.bezierCurveTo(6, 19, 8, 27, 14, 26);
+    ctx.bezierCurveTo(24, 24, 18, 16, 13, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 20, 17, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
-    ctx.arc(-5, -3, 2.2, 0, Math.PI * 2);
+    ctx.arc(3, -6, 1.9, 0, Math.PI * 2);
+    ctx.arc(11, -6, 1.9, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(5, -3, 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(7, -2.5, 4.8, 0.1 * Math.PI, 0.88 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+
+    // Rabbit's short vertical philtrum & tiny curved mouth right beneath the bulge (RaniRabbit #018)
+    ctx.save();
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = inkWidth * 0.72;
     ctx.beginPath();
-    ctx.moveTo(-8, 2);
-    ctx.quadraticCurveTo(0, 7, 8, 2);
+    ctx.moveTo(-1, 22);
+    ctx.lineTo(-1, 32);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-1, 34, 4.0, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
     ctx.restore();
 }

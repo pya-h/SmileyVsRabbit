@@ -2,23 +2,26 @@ import { PALETTE } from '../engine/palette.js';
 import { bezierNode, blendShapeTable, clamp, lerp } from '../engine/morph.js';
 import {
     drawBlushHashes,
+    drawChinPinchArcs,
+    drawContactCrease,
     drawGooseEggBump,
     drawSeamlessLimb,
     renderTwoPassBody,
     traceClosedCubicLoop,
+    traceSeamlessArmPath,
 } from '../engine/ink-renderer.js';
 
-// proportions derived directly from 043_AgAD8woAAktp7hA.tgs Group 5 path 6 (138x114 wide horizontal mochi dome)
+// proportions matched to @cocopry 043.gif, 001.gif, SP_025, SP_097, RR_044 & RR_080
 const HEAD_SHAPES = Object.freeze({
     idle_dome: [
-        bezierNode(0, -50, -21, 0, 21, 0),
-        bezierNode(44.5, -35.5, -15.5, -12.5, 15.5, 12.5),
-        bezierNode(63, 1, 0, -16, 0, 16),
-        bezierNode(44.5, 36.5, 15.5, -12.5, -15.5, 12.5),
-        bezierNode(0, 50, 21, 0, -21, 0),
-        bezierNode(-44.5, 36.5, 15.5, 12.5, -15.5, -12.5),
-        bezierNode(-63, 1, 0, 16, 0, -16),
-        bezierNode(-44.5, -35.5, -15.5, 12.5, 15.5, -12.5),
+        bezierNode(0, -51, -24, 0, 24, 0),
+        bezierNode(47, -36, -16, -12, 16, 12),
+        bezierNode(68, 1, 0, -17, 0, 17),
+        bezierNode(46, 38, 16, -12, -16, 12),
+        bezierNode(0, 49, 22, 0, -22, 0),
+        bezierNode(-46, 38, 16, 12, -16, -12),
+        bezierNode(-68, 1, 0, 17, 0, -17),
+        bezierNode(-47, -36, -16, 12, 16, -12),
     ],
     // concave top dent matching RaniRabbit #044 carrot mallet impact
     pancake_squashed_dome: [
@@ -32,53 +35,53 @@ const HEAD_SHAPES = Object.freeze({
         bezierNode(-60, -22, -22, 5, 20, -6),
     ],
     cheek_pinched_stretch: [
-        bezierNode(-4, -49, -22, 0, 22, 0),
-        bezierNode(46, -33, -15, -12, 18, 10),
-        bezierNode(96, 6, 0, -16, 0, 16),
-        bezierNode(52, 39, 22, -6, -18, 9),
-        bezierNode(0, 49, 21, 0, -21, 0),
-        bezierNode(-48, 37, 16, 11, -14, -12),
-        bezierNode(-65, 2, 0, 16, 0, -16),
-        bezierNode(-50, -34, -14, 13, 15, -13),
+        bezierNode(-4, -50, -23, 0, 23, 0),
+        bezierNode(48, -33, -15, -12, 20, 10),
+        bezierNode(104, 4, 0, -15, 0, 15),
+        bezierNode(54, 40, 24, -6, -18, 9),
+        bezierNode(0, 49, 22, 0, -22, 0),
+        bezierNode(-48, 38, 16, 11, -14, -12),
+        bezierNode(-67, 2, 0, 16, 0, -16),
+        bezierNode(-50, -35, -14, 13, 15, -13),
     ],
     mega_swallow_jaw: [
-        bezierNode(0, -64, -22, 0, 22, 0),
-        bezierNode(54, -44, -18, -16, 18, 16),
-        bezierNode(72, 6, 0, -18, 0, 18),
-        bezierNode(52, 52, 18, -14, -18, 14),
-        bezierNode(0, 63, 22, 0, -22, 0),
-        bezierNode(-52, 52, 18, 14, -18, -14),
-        bezierNode(-72, 6, 0, 18, 0, -18),
-        bezierNode(-54, -44, -18, 16, 18, -16),
+        bezierNode(0, -66, -24, 0, 24, 0),
+        bezierNode(58, -46, -18, -16, 18, 16),
+        bezierNode(76, 6, 0, -19, 0, 19),
+        bezierNode(54, 54, 18, -14, -18, 14),
+        bezierNode(0, 65, 24, 0, -24, 0),
+        bezierNode(-54, 54, 18, 14, -18, -14),
+        bezierNode(-76, 6, 0, 19, 0, -19),
+        bezierNode(-58, -46, -18, 16, 18, -16),
     ],
     stuffed_bulging_cheeks: [
-        bezierNode(0, -60, -26, 0, 26, 0),
-        bezierNode(66, -40, -22, -16, 22, 16),
-        bezierNode(90, 6, 0, -18, 0, 18),
-        bezierNode(62, 49, 22, -14, -22, 14),
-        bezierNode(0, 59, 26, 0, -26, 0),
-        bezierNode(-62, 49, 22, 14, -22, -14),
-        bezierNode(-90, 6, 0, 18, 0, -18),
-        bezierNode(-66, -40, -22, 16, 22, -16),
+        bezierNode(0, -62, -28, 0, 28, 0),
+        bezierNode(68, -42, -22, -16, 22, 16),
+        bezierNode(92, 6, 0, -19, 0, 19),
+        bezierNode(64, 51, 22, -14, -22, 14),
+        bezierNode(0, 61, 28, 0, -28, 0),
+        bezierNode(-64, 51, 22, 14, -22, -14),
+        bezierNode(-92, 6, 0, 19, 0, -19),
+        bezierNode(-68, -42, -22, 16, 22, -16),
     ],
     melted_puddle: [
-        bezierNode(0, -19, -26, 1, 26, 1),
+        bezierNode(0, -20, -26, 1, 26, 1),
         bezierNode(62, -12, -20, -4, 24, 6),
-        bezierNode(94, 14, 0, -10, 0, 10),
+        bezierNode(96, 14, 0, -10, 0, 10),
         bezierNode(64, 29, 24, -2, -22, 2),
         bezierNode(0, 32, 26, 0, -26, 0),
         bezierNode(-64, 29, 22, 2, -24, -2),
-        bezierNode(-94, 14, 0, 10, 0, -10),
+        bezierNode(-96, 14, 0, 10, 0, -10),
         bezierNode(-62, -12, -24, 6, 20, -4),
     ],
     cheek_squish_right: [
-        bezierNode(-4, -51, -24, 0, 22, 0),
-        bezierNode(41, -33, -12, -12, 7, 12),
-        bezierNode(46, 4, 0, -16, 0, 16),
+        bezierNode(-4, -50, -24, 0, 22, 0),
+        bezierNode(42, -33, -12, -12, 7, 12),
+        bezierNode(47, 4, 0, -16, 0, 16),
         bezierNode(38, 39, 8, -10, -15, 10),
-        bezierNode(-2, 50, 20, 0, -22, 0),
+        bezierNode(-2, 49, 20, 0, -22, 0),
         bezierNode(-49, 38, 16, 11, -14, -12),
-        bezierNode(-67, 2, 0, 16, 0, -16),
+        bezierNode(-68, 2, 0, 16, 0, -16),
         bezierNode(-51, -35, -14, 13, 15, -13),
     ],
 });
@@ -113,10 +116,10 @@ export function createDefaultSmileyPose() {
     };
 }
 
-export function drawSmiley(ctx, poseInput, inkWidth = 3.25) {
+export function drawSmiley(ctx, poseInput, inkWidth = 2.75) {
     const p = { ...createDefaultSmileyPose(), ...poseInput };
     const headBaseX = p.headX;
-    const headBaseY = lerp(-76, -34, p.squashPuddle) + p.headY;
+    const headBaseY = lerp(-74, -34, p.squashPuddle) + p.headY;
     const headNodes = blendShapeTable(HEAD_SHAPES.idle_dome, HEAD_SHAPES, p.morph);
     const torsoSquash = 1 - p.squashPuddle * 0.72;
 
@@ -126,71 +129,75 @@ export function drawSmiley(ctx, poseInput, inkWidth = 3.25) {
     ctx.scale(p.scaleX, p.scaleY);
 
     const shoulderY = lerp(-31, -12, p.squashPuddle);
-    const shoulderX = lerp(25, 38, p.squashPuddle);
+    const shoulderX = lerp(23, 38, p.squashPuddle);
     const armLBehindChin = p.armL.dy >= shoulderY + 3;
     const armRBehindChin = p.armR.dy >= shoulderY + 3;
 
-    // pass A: compact chibi torso & stubby marshmallow feet underneath the chin contour
-    if (p.squashPuddle < 0.88) {
-        const drawTorso = (c) => {
-            const legStrut = Math.sin(p.legPhase) * 5.5;
-            const liftL = p.legLiftL;
-            const liftR = p.legLiftR;
-            const hipHalf = lerp(29, 44, p.squashPuddle);
-            const waistY = lerp(-39, -18, p.squashPuddle);
+    const drawTorso = (c) => {
+        const legStrut = Math.sin(p.legPhase) * 5.2;
+        const liftL = p.legLiftL;
+        const liftR = p.legLiftR;
+        const hipHalf = lerp(27, 44, p.squashPuddle);
+        const waistY = lerp(-39, -18, p.squashPuddle);
 
-            c.moveTo(-23, waistY);
-            c.bezierCurveTo(
-                -28,
-                waistY + 11 * torsoSquash,
-                -hipHalf,
-                -15 * torsoSquash,
-                -26 - legStrut * 0.35,
-                -6 - liftL,
-            );
-            c.bezierCurveTo(-27 - legStrut * 0.35, 1.5 - liftL, -4.5, 1.5 - liftL, -4.5, -7.5 - liftL * 0.4);
-            c.lineTo(4.5, -7.5 - liftR * 0.4);
-            c.bezierCurveTo(4.5, 1.5 - liftR, 27 + legStrut * 0.35, 1.5 - liftR, 26 + legStrut * 0.35, -6 - liftR);
-            c.bezierCurveTo(
-                hipHalf,
-                -15 * torsoSquash,
-                28,
-                waistY + 11 * torsoSquash,
-                23,
-                waistY,
-            );
-            c.closePath();
-        };
+        c.moveTo(-22.5, waistY);
+        c.bezierCurveTo(
+            -26,
+            waistY + 12 * torsoSquash,
+            -hipHalf,
+            -14 * torsoSquash,
+            -25 - legStrut * 0.35,
+            -5.5 - liftL,
+        );
+        c.bezierCurveTo(-25 - legStrut * 0.35, 1.5 - liftL, -7.8, 1.5 - liftL, -7.2, -7.0 - liftL * 0.45);
+        // clean open inverted-U arch between chibi legs (no vertical slit)
+        c.quadraticCurveTo(0, -13.0 - (liftL + liftR) * 0.2, 7.2, -7.0 - liftR * 0.45);
+        c.bezierCurveTo(7.8, 1.5 - liftR, 25 + legStrut * 0.35, 1.5 - liftR, 25 + legStrut * 0.35, -5.5 - liftR);
+        c.bezierCurveTo(
+            hipHalf,
+            -14 * torsoSquash,
+            26,
+            waistY + 12 * torsoSquash,
+            22.5,
+            waistY,
+        );
+        c.closePath();
+    };
 
-        renderTwoPassBody(ctx, inkWidth, [drawTorso]);
-
-        if (p.squashPuddle < 0.65) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(0, -12);
-            ctx.lineTo(0, -3.5);
-            ctx.strokeStyle = PALETTE.INK;
-            ctx.lineWidth = inkWidth * 0.92;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-            ctx.restore();
-        }
-    }
-
-    if (armLBehindChin) {
-        drawSeamlessLimb(ctx, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 7.0, inkWidth * 0.94, 1.5);
-    }
-    if (armRBehindChin) {
-        drawSeamlessLimb(ctx, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 7.0, inkWidth * 0.94, -1.5);
-    }
-
-    // pass B: wide smooth horizontal mochi dome with crisp chin arc overlapping torso
     const drawHead = (c) => {
         const transformedHead = headNodes.map((n) => transformHeadNode(n, headBaseX, headBaseY, p.headRot));
         traceClosedCubicLoop(c, transformedHead);
     };
 
-    renderTwoPassBody(ctx, inkWidth, [drawHead]);
+    // unified marshmallow silhouette merges torso, resting arms, and wide mochi dome cleanly
+    const bodyParts = [];
+    if (p.squashPuddle < 0.72) {
+        bodyParts.push(drawTorso);
+    }
+    if (armLBehindChin) {
+        bodyParts.push((c) => traceSeamlessArmPath(c, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 7.1, 6.4, 1.4));
+    }
+    if (armRBehindChin) {
+        bodyParts.push((c) => traceSeamlessArmPath(c, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 7.1, 6.4, -1.4));
+    }
+    bodyParts.push(drawHead);
+
+    renderTwoPassBody(ctx, inkWidth, bodyParts);
+
+    const isUnmorphedNeck = !p.morph.mega_swallow_jaw
+        && !p.morph.pancake_squashed_dome
+        && !p.morph.stuffed_bulging_cheeks
+        && !p.morph.cheek_pinched_stretch
+        && !p.morph.cheek_squish_right
+        && !p.morph.melted_puddle
+        && Math.abs(p.headRot) < 0.05
+        && p.squashPuddle < 0.2;
+    if (isUnmorphedNeck && p.expression !== 'mega_swallow') {
+        ctx.save();
+        ctx.translate(headBaseX, headBaseY);
+        drawChinPinchArcs(ctx, 15.0, 49.0, inkWidth);
+        ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(headBaseX, headBaseY);
@@ -203,10 +210,10 @@ export function drawSmiley(ctx, poseInput, inkWidth = 3.25) {
     ctx.restore();
 
     if (!armLBehindChin) {
-        drawSeamlessLimb(ctx, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 7.0, inkWidth * 0.94, -1.8);
+        drawSeamlessLimb(ctx, -shoulderX, shoulderY, p.armL.dx, p.armL.dy, 6.8, inkWidth * 0.96, -1.6);
     }
     if (!armRBehindChin) {
-        drawSeamlessLimb(ctx, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 7.0, inkWidth * 0.94, 1.8);
+        drawSeamlessLimb(ctx, shoulderX, shoulderY, p.armR.dx, p.armR.dy, 6.8, inkWidth * 0.96, 1.6);
     }
 
     ctx.restore();
@@ -224,30 +231,34 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
         ctx.clip();
         ctx.fillStyle = PALETTE.DROOL_BLUE;
         ctx.beginPath();
-        ctx.moveTo(14, -54);
-        ctx.bezierCurveTo(6, -34, 8, -14, 18, -10);
-        ctx.bezierCurveTo(26, -8, 28, -24, 34, -22);
-        ctx.bezierCurveTo(40, -20, 40, -4, 48, -6);
-        ctx.bezierCurveTo(58, -10, 62, -36, 48, -54);
+        ctx.moveTo(-54, -42);
+        ctx.bezierCurveTo(-50, -14, -44, 0, -34, -2);
+        ctx.bezierCurveTo(-26, -4, -24, -18, -18, -16);
+        ctx.bezierCurveTo(-12, -14, -12, 4, -2, 2);
+        ctx.bezierCurveTo(8, 0, 10, -28, -4, -52);
         ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = PALETTE.TEAR_HIGHLIGHT;
+        ctx.beginPath();
+        ctx.ellipse(-34, -24, 4.5, 8.5, 0.15, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     }
 
     const effectiveBlush = p.expression === 'tantrum' ? 0.95 : p.blushAlpha;
-    if (effectiveBlush > 0.02) {
+    if (effectiveBlush > 0.02 && p.expression !== 'googly_shock') {
         ctx.save();
         ctx.globalAlpha = clamp(effectiveBlush, 0, 1);
         ctx.fillStyle = p.expression === 'tantrum' ? PALETTE.ANGRY_FLUSH : PALETTE.CHEEK_BLUSH;
         ctx.beginPath();
-        ctx.ellipse(-34 + lx * 0.35, 5 + ly * 0.3, 13, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(-35 + lx * 0.35, 5 + ly * 0.3, 13.5, 10.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(34 + lx * 0.35, 5 + ly * 0.3, 13, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(35 + lx * 0.35, 5 + ly * 0.3, 13.5, 10.5, 0, 0, Math.PI * 2);
         ctx.fill();
         if (p.blushHashes || p.expression === 'kiss_pucker' || p.expression === 'tantrum') {
-            drawBlushHashes(ctx, -34 + lx * 0.35, 5 + ly * 0.3, 3, 10, inkWidth * 0.58);
-            drawBlushHashes(ctx, 34 + lx * 0.35, 5 + ly * 0.3, 3, 10, inkWidth * 0.58);
+            drawBlushHashes(ctx, -35 + lx * 0.35, 5 + ly * 0.3, 3, 10, inkWidth * 0.62);
+            drawBlushHashes(ctx, 35 + lx * 0.35, 5 + ly * 0.3, 3, 10, inkWidth * 0.62);
         }
         ctx.restore();
     }
@@ -269,18 +280,29 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
         ctx.restore();
     }
 
-    // radiating pinch tension creases matching Sptlee #025 & #060
+    // radiating pinch tension creases + cel contact fold clipped cleanly inside stretched head (Sptlee #025)
     const pinchWeight = p.morph.cheek_pinched_stretch || 0;
-    if (pinchWeight > 0.25) {
+    if (pinchWeight > 0.22) {
         ctx.save();
-        ctx.strokeStyle = PALETTE.INK;
-        ctx.lineWidth = inkWidth * 0.62;
+        ctx.beginPath();
+        traceClosedCubicLoop(ctx, headNodes);
+        ctx.clip();
         ctx.lineCap = 'round';
-        ctx.globalAlpha = clamp((pinchWeight - 0.2) * 1.3, 0, 1);
-        for (const [y0, x0, y1] of [[-8, 66, -14], [4, 62, 4], [16, 65, 22]]) {
+        ctx.globalAlpha = clamp((pinchWeight - 0.18) * 1.25, 0, 1);
+        const foldLines = [[-16, 62, -14], [-4, 58, -5], [8, 60, 9], [20, 62, 22], [30, 56, 30]];
+        for (const [y0, x0, y1] of foldLines) {
+            ctx.strokeStyle = PALETTE.CONTACT_TINT;
+            ctx.lineWidth = inkWidth * 1.45;
             ctx.beginPath();
             ctx.moveTo(x0, y0);
-            ctx.lineTo(86, y1);
+            ctx.lineTo(100, y1);
+            ctx.stroke();
+
+            ctx.strokeStyle = PALETTE.INK;
+            ctx.lineWidth = inkWidth * 0.66;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(100, y1);
             ctx.stroke();
         }
         ctx.restore();
@@ -288,24 +310,30 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
 
     if (p.cheekIndentAmount > 0.05) {
         const side = p.cheekIndentSide || 1;
-        ctx.save();
-        ctx.strokeStyle = PALETTE.INK;
-        ctx.lineWidth = inkWidth * 0.85;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(
+        drawContactCrease(
+            ctx,
             side * 38,
             3,
             19,
             side > 0 ? Math.PI * 0.65 : -Math.PI * 0.35,
             side > 0 ? Math.PI * 1.35 : Math.PI * 0.35,
+            side * -4.5,
+            inkWidth,
         );
-        ctx.stroke();
-        ctx.restore();
     }
 
     if (p.expression === 'mega_swallow') {
         drawSmileyMegaMaw(ctx, headNodes, inkWidth);
+        return;
+    }
+
+    if (p.expression === 'googly_shock') {
+        drawSmileyGooglyShock(ctx, lx, ly, inkWidth);
+        return;
+    }
+
+    if (p.expression === 'pinch_squint') {
+        drawSmileyPinchSquint(ctx, lx, ly, inkWidth);
         return;
     }
 
@@ -314,8 +342,8 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
     }
 
     const dented = p.morph.pancake_squashed_dome || 0;
-    const eyeY = lerp(-10.5, 1.5, dented) + ly;
-    const spread = 13.8;
+    const eyeY = lerp(-9.5, 1.5, dented) + ly;
+    const spread = 14.2;
 
     ctx.save();
     ctx.fillStyle = PALETTE.INK;
@@ -402,10 +430,10 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
             ctx.fillStyle = PALETTE.INK;
         }
     } else if (!p.stuffedMini) {
-        // exact 043.tgs vertical-oval solid black dot eyes
+        // exact 043.gif vertical-pill solid black eyes
         for (const side of [-1, 1]) {
             ctx.beginPath();
-            ctx.ellipse(side * spread + lx, eyeY, 3.0, 4.3, 0, 0, Math.PI * 2);
+            ctx.ellipse(side * spread + lx, eyeY, 3.2, 4.6, 0, 0, Math.PI * 2);
             ctx.fill();
         }
     }
@@ -444,11 +472,13 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
         ctx.fill();
         ctx.stroke();
     } else if (p.expression === 'wavy_daze' || p.expression === 'dizzy') {
-        // wide squashed wavy mouth matching RaniRabbit #044
+        // wide dramatic squashed wavy smile matching RaniRabbit #044
         ctx.beginPath();
-        ctx.moveTo(-46, eyeY + 12);
-        ctx.bezierCurveTo(-28, eyeY + 5, -16, eyeY + 19, 0, eyeY + 11);
-        ctx.bezierCurveTo(16, eyeY + 4, 28, eyeY + 19, 46, eyeY + 10);
+        ctx.moveTo(-60, eyeY + 6);
+        ctx.quadraticCurveTo(-56, eyeY + 18, -38, eyeY + 13);
+        ctx.bezierCurveTo(-22, eyeY + 7, -14, eyeY + 20, 0, eyeY + 13);
+        ctx.bezierCurveTo(14, eyeY + 6, 22, eyeY + 20, 38, eyeY + 13);
+        ctx.quadraticCurveTo(56, eyeY + 17, 60, eyeY + 5);
         ctx.stroke();
     } else if (p.expression === 'toothy_stretch') {
         // Sptlee #060 stretchy wide toothy grin
@@ -469,14 +499,19 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
         ctx.lineTo(38, eyeY + 18);
         ctx.stroke();
     } else if (p.expression === 'chomp_latch') {
+        // RaniRabbit #054 playful cheek-munch grin pressing right onto partner's cheek
         ctx.beginPath();
-        ctx.ellipse(28, eyeY + 12, 16, 11, -0.1, 0, Math.PI * 2);
+        ctx.ellipse(38, eyeY + 12, 18, 12, -0.08, 0, Math.PI * 2);
         ctx.fillStyle = PALETTE.MOUTH_CAVITY;
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = PALETTE.TONGUE;
+        ctx.beginPath();
+        ctx.ellipse(36, eyeY + 18, 12, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = PALETTE.BODY_WHITE;
         ctx.beginPath();
-        ctx.roundRect(17, eyeY + 2, 20, 6.5, 2.5);
+        ctx.roundRect(24, eyeY + 1, 24, 6.5, 3);
         ctx.fill();
         ctx.stroke();
     } else if (p.expression === 'cry' || p.expression === 'tantrum' || p.expression === 'sulk') {
@@ -485,18 +520,89 @@ function drawSmileyFace(ctx, p, headNodes, inkWidth) {
         ctx.stroke();
     } else if (p.stuffedMini) {
         // broad contented smile right under swallowed rabbit bulge matching Sptlee #097
+        ctx.lineWidth = inkWidth * 0.92;
         ctx.beginPath();
-        ctx.arc(-6, 13, 24, 0.1 * Math.PI, 0.85 * Math.PI);
+        ctx.arc(-4, 15, 28, 0.12 * Math.PI, 0.88 * Math.PI);
         ctx.stroke();
     } else {
-        // exact 043.tgs path 9 wide serene smile extending past outer edges of both eyes
-        ctx.lineWidth = inkWidth * 0.80;
+        // exact 043.gif warm U-cupped smile extending past outer edges of both eyes
+        ctx.lineWidth = inkWidth * 0.85;
         ctx.beginPath();
-        ctx.moveTo(lx - 18.5, eyeY + 7.2);
-        ctx.quadraticCurveTo(lx, eyeY + 17.5, lx + 18.5, eyeY + 6.8);
+        ctx.moveTo(lx - 20.5, eyeY + 5.5);
+        ctx.quadraticCurveTo(lx, eyeY + 19.5, lx + 20.5, eyeY + 5.2);
         ctx.stroke();
     }
 
+    ctx.restore();
+}
+
+function drawSmileyGooglyShock(ctx, lx, ly, inkWidth) {
+    ctx.save();
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.fillStyle = PALETTE.INK;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const baseY = -8 + ly;
+    // pink oval cheeks tucked just beneath the googly eyes matching 001.gif
+    ctx.fillStyle = PALETTE.CHEEK_BLUSH;
+    ctx.beginPath();
+    ctx.ellipse(-28 + lx * 0.4, baseY + 12, 11.5, 6.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(28 + lx * 0.4, baseY + 12, 11.5, 6.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // wide stunned smile right beneath the eyes
+    ctx.lineWidth = inkWidth * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(lx - 21, baseY + 11);
+    ctx.quadraticCurveTo(lx, baseY + 26, lx + 21, baseY + 11);
+    ctx.stroke();
+
+    // giant touching white circular googly eyes with bold black pupils matching 001.gif
+    for (const side of [-1, 1]) {
+        const ex = side * 11.8 + lx * 0.4;
+        ctx.fillStyle = PALETTE.BODY_WHITE;
+        ctx.lineWidth = inkWidth * 0.92;
+        ctx.beginPath();
+        ctx.arc(ex, baseY - 2, 12.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.INK;
+        ctx.beginPath();
+        ctx.arc(ex - side * 1.2, baseY - 1.5, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function drawSmileyPinchSquint(ctx, lx, ly, inkWidth) {
+    ctx.save();
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.fillStyle = PALETTE.INK;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // far eye stays calm oval dot; near (+x) eye squints shut into a cute slanted wedge matching Sptlee #025
+    ctx.beginPath();
+    ctx.ellipse(16 + lx * 0.3, -4 + ly, 3.8, 4.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = inkWidth * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(31, -13 + ly);
+    ctx.quadraticCurveTo(37, -10 + ly, 42, -5 + ly);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(36, -9 + ly, 5.2, 2.8, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // wide warm smile curving sharply up toward the pulled cheek edge
+    ctx.lineWidth = inkWidth * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(4 + lx * 0.2, 10 + ly);
+    ctx.quadraticCurveTo(36, 22 + ly, 52, -2 + ly);
+    ctx.stroke();
     ctx.restore();
 }
 
@@ -504,10 +610,10 @@ function drawSmileyMegaMaw(ctx, headNodes, inkWidth) {
     ctx.save();
     ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
-    ctx.ellipse(-6, -46, 3.3, 4.8, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(-6, -50, 3.3, 4.8, 0.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(17, -44, 3.3, 4.8, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(17, -48, 3.3, 4.8, 0.15, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
@@ -515,13 +621,19 @@ function drawSmileyMegaMaw(ctx, headNodes, inkWidth) {
     traceClosedCubicLoop(ctx, headNodes);
     ctx.clip();
 
+    // subtle left-rim ice cel shade matching RaniRabbit #080
+    ctx.strokeStyle = PALETTE.CONTACT_TINT;
+    ctx.lineWidth = 10;
+    traceClosedCubicLoop(ctx, headNodes);
+    ctx.stroke();
+
     // huge crescent maw matching RaniRabbit #080
     const drawMawPath = (c) => {
         c.beginPath();
-        c.moveTo(-46, -12);
-        c.bezierCurveTo(-24, -34, 38, -32, 56, -8);
-        c.bezierCurveTo(64, 28, 36, 52, 2, 52);
-        c.bezierCurveTo(-34, 52, -54, 24, -46, -12);
+        c.moveTo(-48, -14);
+        c.bezierCurveTo(-24, -40, 40, -38, 59, -10);
+        c.bezierCurveTo(67, 29, 38, 54, 2, 54);
+        c.bezierCurveTo(-36, 54, -56, 26, -48, -14);
         c.closePath();
     };
 
@@ -535,23 +647,28 @@ function drawSmileyMegaMaw(ctx, headNodes, inkWidth) {
 
     ctx.fillStyle = PALETTE.TONGUE;
     ctx.beginPath();
-    ctx.ellipse(4, 36, 42, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(4, 38, 46, 24, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = inkWidth * 0.72;
+    ctx.lineWidth = inkWidth * 0.85;
     ctx.stroke();
 
+    // gently curved upper white tooth-band matching RaniRabbit #080
     ctx.fillStyle = PALETTE.BODY_WHITE;
-    ctx.lineWidth = inkWidth * 0.85;
+    ctx.lineWidth = inkWidth * 0.88;
     ctx.beginPath();
-    ctx.rect(-54, -32, 114, 15);
+    ctx.moveTo(-58, -38);
+    ctx.lineTo(64, -38);
+    ctx.lineTo(64, -18);
+    ctx.quadraticCurveTo(4, -29, -58, -16);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.restore();
 
     drawMawPath(ctx);
-    ctx.lineWidth = inkWidth * 0.95;
+    ctx.lineWidth = inkWidth * 1.02;
     ctx.strokeStyle = PALETTE.INK;
     ctx.stroke();
     ctx.restore();
@@ -562,52 +679,76 @@ function drawSmileyMegaMaw(ctx, headNodes, inkWidth) {
 function drawStuffedRabbitPeek(ctx, mini, inkWidth) {
     const popScale = mini.scale ?? 1;
     ctx.save();
-    ctx.translate(10, -8);
-    ctx.scale(popScale, popScale);
-
-    ctx.strokeStyle = PALETTE.INK;
-    ctx.lineWidth = inkWidth * 0.68;
+    ctx.translate(4, -14);
+    ctx.scale(popScale * 1.15, popScale * 1.15);
     ctx.lineCap = 'round';
-    for (let i = 0; i < 6; i++) {
-        const angle = (i / 6) * Math.PI * 2;
+    ctx.lineJoin = 'round';
+
+    // curved elastic cheek-fold creases + cel shading matching Sptlee #097
+    for (let i = 0; i < 7; i++) {
+        const angle = (i / 7) * Math.PI * 2 + 0.4;
+        const x0 = Math.cos(angle) * 22;
+        const y0 = Math.sin(angle) * 19;
+        const x1 = Math.cos(angle) * 32;
+        const y1 = Math.sin(angle) * 27;
+        const cx = (x0 + x1) * 0.5 - Math.sin(angle) * 3.5;
+        const cy = (y0 + y1) * 0.5 + Math.cos(angle) * 3.5;
+
+        ctx.strokeStyle = PALETTE.CONTACT_TINT;
+        ctx.lineWidth = inkWidth * 1.35;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * 23, Math.sin(angle) * 19);
-        ctx.lineTo(Math.cos(angle) * 32, Math.sin(angle) * 27);
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.INK;
+        ctx.lineWidth = inkWidth * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
     }
 
     ctx.fillStyle = PALETTE.BODY_WHITE;
-    ctx.lineWidth = inkWidth * 0.82;
-    for (const [ex, rot] of [[-3, -0.08], [5, 0.08]]) {
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.88;
+
+    // twin tiny ears + round head + squished outstretched torso matching Sptlee #097
+    for (const [ex, rot] of [[-4, -0.06], [4.5, 0.06]]) {
         ctx.beginPath();
-        ctx.ellipse(ex, -19, 3.8, 10.5, rot, 0, Math.PI * 2);
+        ctx.ellipse(ex, -22, 3.6, 10.2, rot, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
     }
 
     ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.moveTo(-14, 10);
+    ctx.bezierCurveTo(-24, 15, -30, 22, -16, 24);
+    ctx.quadraticCurveTo(-4, 25, 8, 22);
+    ctx.bezierCurveTo(18, 20, 18, 12, 12, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, -3, 18.5, 16, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = PALETTE.CHEEK_BLUSH;
     ctx.beginPath();
-    ctx.arc(-9, 2, 5.0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(10, 2, 5.0, 0, Math.PI * 2);
+    ctx.arc(11, -1, 5.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
-    ctx.arc(-3.5, -2, 1.6, 0, Math.PI * 2);
+    ctx.arc(-4.5, -5, 1.7, 0, Math.PI * 2);
+    ctx.arc(3.5, -5, 1.7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.lineWidth = inkWidth * 0.65;
     ctx.beginPath();
-    ctx.arc(4.5, -2, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(0.5, 0);
-    ctx.lineTo(0.5, 6);
+    ctx.moveTo(-0.5, -3);
+    ctx.lineTo(-0.5, 3);
     ctx.stroke();
     ctx.restore();
 }

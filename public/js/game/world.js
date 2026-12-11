@@ -237,7 +237,10 @@ export class GameWorld {
 
     step(dt, estServerNowMs) {
         this.walkClock += dt;
-        this.stage.update(dt);
+        const focusX = this.localPlayer && this.partnerPlayer
+            ? normToWorld((this.localPlayer.x + this.partnerPlayer.x) * 0.5, 0.5).x
+            : null;
+        this.stage.update(dt, focusX);
         this.particles.update(dt);
 
         if (!this.localPlayer || !this.partnerPlayer) {

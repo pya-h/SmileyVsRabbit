@@ -31,7 +31,7 @@ export function traceCapsule(ctx, x1, y1, x2, y2, radius) {
     ctx.closePath();
 }
 
-export function traceTaperedEar(ctx, rootX, rootY, tipX, tipY, rootRadius, tipRadius, curveBend = 0) {
+export function traceTaperedEar(ctx, rootX, rootY, tipX, tipY, rootRadius, tipRadius, curveBend = 0, tipFold = 0) {
     const dx = tipX - rootX;
     const dy = tipY - rootY;
     const len = Math.max(1, Math.hypot(dx, dy));
@@ -40,24 +40,28 @@ export function traceTaperedEar(ctx, rootX, rootY, tipX, tipY, rootRadius, tipRa
     const nx = -uy;
     const ny = ux;
 
-    const midX = (rootX + tipX) * 0.5 + nx * curveBend;
-    const midY = (rootY + tipY) * 0.5 + ny * curveBend;
-    const bulgeR = Math.max(rootRadius, tipRadius) * 1.06;
+    const midX = (rootX + tipX) * 0.5 + nx * (curveBend + tipFold * 7.5);
+    const midY = (rootY + tipY) * 0.5 + ny * (curveBend + tipFold * 7.5);
+    const foldShiftX = nx * tipFold * 6.5;
+    const foldShiftY = ny * tipFold * 6.5;
+    const endTipX = tipX + foldShiftX;
+    const endTipY = tipY + foldShiftY;
+    const bulgeR = Math.max(rootRadius, tipRadius) * 1.07;
 
     ctx.moveTo(rootX - nx * rootRadius, rootY - ny * rootRadius);
     ctx.quadraticCurveTo(
         midX - nx * bulgeR,
         midY - ny * bulgeR,
-        tipX - nx * tipRadius,
-        tipY - ny * tipRadius,
+        endTipX - nx * tipRadius,
+        endTipY - ny * tipRadius,
     );
     ctx.bezierCurveTo(
-        tipX - nx * tipRadius * 0.7 + ux * tipRadius * 1.25,
-        tipY - ny * tipRadius * 0.7 + uy * tipRadius * 1.25,
-        tipX + nx * tipRadius * 0.7 + ux * tipRadius * 1.25,
-        tipY + ny * tipRadius * 0.7 + uy * tipRadius * 1.25,
-        tipX + nx * tipRadius,
-        tipY + ny * tipRadius,
+        endTipX - nx * tipRadius * 0.72 + ux * tipRadius * 1.28,
+        endTipY - ny * tipRadius * 0.72 + uy * tipRadius * 1.28,
+        endTipX + nx * tipRadius * 0.72 + ux * tipRadius * 1.28,
+        endTipY + ny * tipRadius * 0.72 + uy * tipRadius * 1.28,
+        endTipX + nx * tipRadius,
+        endTipY + ny * tipRadius,
     );
     ctx.quadraticCurveTo(
         midX + nx * bulgeR,
@@ -65,6 +69,31 @@ export function traceTaperedEar(ctx, rootX, rootY, tipX, tipY, rootRadius, tipRa
         rootX + nx * rootRadius,
         rootY + ny * rootRadius,
     );
+    ctx.closePath();
+}
+
+export function traceSeamlessArmPath(ctx, x1, y1, x2, y2, rootRadius, tipRadius, bend = 0) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const angle = Math.atan2(dy, dx);
+    const cosA = Math.cos(angle + Math.PI / 2);
+    const sinA = Math.sin(angle + Math.PI / 2);
+
+    const rootPerpX = cosA * rootRadius;
+    const rootPerpY = sinA * rootRadius;
+    const tipPerpX = cosA * tipRadius;
+    const tipPerpY = sinA * tipRadius;
+
+    const midX = (x1 + x2) * 0.5 + cosA * bend;
+    const midY = (y1 + y2) * 0.5 + sinA * bend;
+    const midRadius = (rootRadius + tipRadius) * 0.5;
+    const midPerpX = cosA * midRadius;
+    const midPerpY = sinA * midRadius;
+
+    ctx.moveTo(x1 + rootPerpX, y1 + rootPerpY);
+    ctx.quadraticCurveTo(midX + midPerpX, midY + midPerpY, x2 + tipPerpX, y2 + tipPerpY);
+    ctx.arc(x2, y2, tipRadius, angle + Math.PI / 2, angle - Math.PI / 2, true);
+    ctx.quadraticCurveTo(midX - midPerpX, midY - midPerpY, x1 - rootPerpX, y1 - rootPerpY);
     ctx.closePath();
 }
 
@@ -100,34 +129,69 @@ export function drawSeamlessLimb(ctx, x1, y1, x2, y2, radius, inkWidth, bend = 0
     const dx = x2 - x1;
     const dy = y2 - y1;
     const angle = Math.atan2(dy, dx);
-    const perpX = Math.cos(angle + Math.PI / 2) * radius;
-    const perpY = Math.sin(angle + Math.PI / 2) * radius;
+    const cosA = Math.cos(angle + Math.PI / 2);
+    const sinA = Math.sin(angle + Math.PI / 2);
+    const rootR = radius * 1.04;
+    const rootPerpX = cosA * rootR;
+    const rootPerpY = sinA * rootR;
+    const tipPerpX = cosA * radius;
+    const tipPerpY = sinA * radius;
 
-    const midX = (x1 + x2) * 0.5 + Math.cos(angle + Math.PI / 2) * bend;
-    const midY = (y1 + y2) * 0.5 + Math.sin(angle + Math.PI / 2) * bend;
+    const midX = (x1 + x2) * 0.5 + cosA * bend;
+    const midY = (y1 + y2) * 0.5 + sinA * bend;
 
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
     ctx.beginPath();
-    ctx.moveTo(x1 + perpX, y1 + perpY);
-    ctx.quadraticCurveTo(midX + perpX, midY + perpY, x2 + perpX, y2 + perpY);
+    ctx.moveTo(x1 + rootPerpX, y1 + rootPerpY);
+    ctx.quadraticCurveTo(midX + tipPerpX, midY + tipPerpY, x2 + tipPerpX, y2 + tipPerpY);
     ctx.arc(x2, y2, radius, angle + Math.PI / 2, angle - Math.PI / 2, true);
-    ctx.quadraticCurveTo(midX - perpX, midY - perpY, x1 - perpX, y1 - perpY);
+    ctx.quadraticCurveTo(midX - tipPerpX, midY - tipPerpY, x1 - rootPerpX, y1 - rootPerpY);
     ctx.closePath();
     ctx.fillStyle = PALETTE.BODY_WHITE;
     ctx.fill();
 
+    // open U-stroke keeps shoulder root seamlessly merged into the white body
     ctx.beginPath();
-    ctx.moveTo(x1 + perpX, y1 + perpY);
-    ctx.quadraticCurveTo(midX + perpX, midY + perpY, x2 + perpX, y2 + perpY);
+    ctx.moveTo(x1 + rootPerpX, y1 + rootPerpY);
+    ctx.quadraticCurveTo(midX + tipPerpX, midY + tipPerpY, x2 + tipPerpX, y2 + tipPerpY);
     ctx.arc(x2, y2, radius, angle + Math.PI / 2, angle - Math.PI / 2, true);
-    ctx.quadraticCurveTo(midX - perpX, midY - perpY, x1 - perpX, y1 - perpY);
+    ctx.quadraticCurveTo(midX - tipPerpX, midY - tipPerpY, x1 - rootPerpX, y1 - rootPerpY);
     ctx.strokeStyle = PALETTE.INK;
     ctx.lineWidth = inkWidth;
     ctx.stroke();
 
+    ctx.restore();
+}
+
+export function drawChinPinchArcs(ctx, halfGap, chinY, inkWidth = 2.75) {
+    // softly opens center throat into continuous snow-white without leaving seam dots
+    ctx.save();
+    ctx.fillStyle = PALETTE.BODY_WHITE;
+    ctx.beginPath();
+    ctx.ellipse(0, chinY, halfGap, inkWidth * 1.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+export function drawContactCrease(ctx, x, y, radius, startAngle, endAngle, shadowOffsetX = -5, inkWidth = 2.75) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = PALETTE.CONTACT_TINT;
+    ctx.lineWidth = inkWidth * 1.9;
+    ctx.beginPath();
+    ctx.arc(x + shadowOffsetX, y, radius, startAngle, endAngle);
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.92;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, startAngle, endAngle);
+    ctx.stroke();
     ctx.restore();
 }
 
