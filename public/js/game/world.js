@@ -204,6 +204,19 @@ export class GameWorld {
         return Object.values(ACTION_CATALOG).some((spec) => dx <= spec.reachX && dy <= spec.reachY);
     }
 
+    getClosenessRatio() {
+        if (!this.localPlayer || !this.partnerPlayer) {
+            return 0;
+        }
+        const dx = Math.abs(this.localPlayer.x - this.partnerPlayer.x);
+        const dy = Math.abs(this.localPlayer.y - this.partnerPlayer.y);
+        if (this.isInReach()) {
+            return 1;
+        }
+        const normDist = Math.hypot(dx / 0.16, dy / 0.09);
+        return clamp(1 / Math.max(1, normDist), 0.1, 0.96);
+    }
+
     getLocalTelemetry() {
         if (!this.localPlayer) {
             return null;

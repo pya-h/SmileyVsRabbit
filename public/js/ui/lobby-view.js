@@ -1,3 +1,31 @@
+import { drawRabbit } from '../characters/rabbit-rig.js';
+import { drawSmiley } from '../characters/smiley-rig.js';
+import { drawHeartShape } from '../engine/particles.js';
+import { PALETTE } from '../engine/palette.js';
+
+const BANNER_W = 380;
+const BANNER_H = 136;
+
+function prepareBannerCanvas(canvas, ctx) {
+    const dpr = Math.min(2.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+    const cssW = rect && rect.width > 0 ? rect.width : BANNER_W;
+    const cssH = rect && rect.height > 0 ? rect.height : BANNER_H;
+    const targetW = Math.max(1, Math.round(cssW * dpr));
+    const targetH = Math.max(1, Math.round(cssH * dpr));
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+    }
+
+    const fit = Math.min(targetW / BANNER_W, targetH / BANNER_H);
+    const ox = (targetW - BANNER_W * fit) * 0.5;
+    const oy = (targetH - BANNER_H * fit) * 0.5;
+    ctx.setTransform(fit, 0, 0, fit, ox, oy);
+    return { width: BANNER_W, height: BANNER_H };
+}
+
 export class LobbyView {
     constructor(handlers = {}) {
         this.handlers = handlers;
@@ -7,10 +35,13 @@ export class LobbyView {
         this.nameInputEl = document.getElementById('player-name-input');
         this.registerBtnEl = document.getElementById('register-submit-btn');
         this.registerErrorEl = document.getElementById('register-error');
+        this.welcomeCanvas = document.getElementById('welcome-duo-canvas');
+        this.welcomeCtx = this.welcomeCanvas?.getContext('2d') || null;
 
         this.lobbyEl = document.getElementById('lobby-view');
         this.playerNameEl = document.getElementById('lobby-player-name');
         this.statusPillEl = document.getElementById('lobby-status-pill');
+        this.statusTextEl = document.getElementById('lobby-status-text');
         this.connPillEl = document.getElementById('lobby-conn-pill');
         this.connectBtnEl = document.getElementById('lobby-connect-btn');
         this.switchNameBtnEl = document.getElementById('lobby-switch-name-btn');
@@ -21,6 +52,7 @@ export class LobbyView {
 
         this.currentLooking = false;
         this.pairingBusy = false;
+        this.bannerRaf = 0;
 
         this._bindEvents();
     }
@@ -69,17 +101,143 @@ export class LobbyView {
     showRegister() {
         this.registerEl?.classList.remove('is-hidden');
         this.lobbyEl?.classList.add('is-hidden');
+        this._startWelcomeBanner();
         setTimeout(() => this.nameInputEl?.focus(), 0);
     }
 
     showLobby() {
         this.registerEl?.classList.add('is-hidden');
         this.lobbyEl?.classList.remove('is-hidden');
+        this._stopWelcomeBanner();
     }
 
     hideAll() {
         this.registerEl?.classList.add('is-hidden');
         this.lobbyEl?.classList.add('is-hidden');
+        this._stopWelcomeBanner();
+    }
+
+    _startWelcomeBanner() {
+        if (this.bannerRaf || !this.welcomeCanvas || !this.welcomeCtx || typeof requestAnimationFrame !== 'function') {
+            return;
+        }
+        const tick = (nowMs) => {
+            this.bannerRaf = requestAnimationFrame(tick);
+            this._drawWelcomeBanner(nowMs * 0.001);
+        };
+        this.bannerRaf = requestAnimationFrame(tick);
+    }
+
+    _stopWelcomeBanner() {
+        if (this.bannerRaf && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(this.bannerRaf);
+            this.bannerRaf = 0;
+        }
+    }
+
+    _drawWelcomeBanner(t) {
+        if (!this.welcomeCanvas || !this.welcomeCtx) {
+            return;
+        }
+        const { width, height } = prepareBannerCanvas(this.welcomeCanvas, this.welcomeCtx);
+        const ctx = this.welcomeCtx;
+        ctx.clearRect(0, 0, width, height);
+
+        const isBlink = (t % 3.8) > 3.66;
+        const bobR = Math.sin(t * 3.4) * 3;
+        const bobS = Math.sin(t * 3.4 + 1.1) * 3;
+        const wave = Math.sin(t * 7.5) * 9;
+
+        // shadows
+        ctx.fillStyle = PALETTE.SHADOW;
+        ctx.beginPath();
+        ctx.ellipse(134, 124, 28, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(246, 124, 28, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(134, 123);
+        ctx.scale(0.63, 0.63);
+        drawRabbit(ctx, {
+            offsetY: bobR,
+            lookX: 2,
+            earAngleL: -0.14 + Math.sin(t * 3) * 0.06,
+            earAngleR: 0.17 + Math.cos(t * 2.8) * 0.06,
+            expression: isBlink ? 'blink' : 'happy',
+            blushHashes: true,
+            armR: { dx: 42 + wave * 0.5, dy: -56 + wave },
+        });
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(246, 123);
+        ctx.scale(-0.63, 0.63);
+        drawSmiley(ctx, {
+            offsetY: bobS,
+            lookX: 2,
+            expression: isBlink ? 'blink' : 'idle',
+            blushAlpha: 0.55,
+            armR: { dx: 40 - wave * 0.4, dy: -50 - wave * 0.6 },
+        });
+        ctx.restore();
+
+        // tiny Piyo chick cheering beside Spoiled Rabbit matching SR_043 trio
+        const piyoHop = Math.abs(Math.sin(t * 5.2)) * 4;
+        ctx.save();
+        ctx.translate(78, 114 - piyoHop);
+        ctx.scale(0.64, 0.64);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = PALETTE.PIYO_ORANGE;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-6, 12);
+        ctx.lineTo(-8, 19);
+        ctx.moveTo(6, 12);
+        ctx.lineTo(8, 19);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-2, -24);
+        ctx.quadraticCurveTo(1, -30, 4, -23);
+        ctx.bezierCurveTo(20, -21, 24, -5, 22, 8);
+        ctx.bezierCurveTo(19, 18, -19, 18, -22, 8);
+        ctx.bezierCurveTo(-24, -6, -18, -22, -2, -24);
+        ctx.closePath();
+        ctx.fillStyle = PALETTE.PIYO_YELLOW;
+        ctx.fill();
+        ctx.lineWidth = 3.0;
+        ctx.strokeStyle = PALETTE.INK;
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.CHEEK_BLUSH;
+        ctx.beginPath();
+        ctx.arc(3, -1, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = PALETTE.INK;
+        ctx.beginPath();
+        ctx.arc(7, -8, 2.3, 0, Math.PI * 2);
+        ctx.arc(15, -8, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = PALETTE.PIYO_ORANGE;
+        ctx.beginPath();
+        ctx.moveTo(17, -6);
+        ctx.lineTo(25, -4);
+        ctx.lineTo(17, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        ctx.restore();
+
+        const pulse = 0.85 + Math.sin(t * 4.5) * 0.12;
+        ctx.save();
+        ctx.translate(190, 44 + Math.sin(t * 2.6) * 4);
+        ctx.scale(pulse, pulse);
+        drawHeartShape(ctx, 15, PALETTE.HEART_PINK, 2.8);
+        ctx.restore();
     }
 
     setRegisterBusy(busy) {
@@ -132,10 +290,13 @@ export class LobbyView {
         }
 
         this.currentLooking = player.status === 'LOOKING';
-        if (this.statusPillEl) {
+        if (this.statusTextEl) {
+            this.statusTextEl.textContent = this.currentLooking ? 'LOOKING for friend' : 'In Lobby (Idle)';
+        } else if (this.statusPillEl) {
             this.statusPillEl.textContent = this.currentLooking ? 'LOOKING for friend' : 'In Lobby (Idle)';
-            this.statusPillEl.classList.toggle('is-looking', this.currentLooking);
         }
+        this.statusPillEl?.classList.toggle('is-looking', this.currentLooking);
+
         if (this.connectBtnEl) {
             this.connectBtnEl.textContent = this.currentLooking
                 ? 'Stop Looking'
@@ -153,18 +314,29 @@ export class LobbyView {
 
         if (this.friendsListEl) {
             this.friendsListEl.replaceChildren();
-            for (const friend of lookingPlayers) {
+            lookingPlayers.forEach((friend, idx) => {
                 const li = document.createElement('li');
                 li.className = 'friend-row';
+
+                const idWrap = document.createElement('div');
+                idWrap.className = 'friend-identity';
+
+                const badge = document.createElement('span');
+                badge.className = 'friend-badge';
+                badge.setAttribute('aria-hidden', 'true');
+                badge.textContent = idx % 2 === 0 ? '🐰' : '🙂';
 
                 const nameSpan = document.createElement('span');
                 nameSpan.className = 'friend-name';
                 nameSpan.textContent = friend.name;
 
+                idWrap.appendChild(badge);
+                idWrap.appendChild(nameSpan);
+
                 const pairBtn = document.createElement('button');
                 pairBtn.type = 'button';
                 pairBtn.className = 'btn btn-primary btn-small';
-                pairBtn.textContent = 'Play Together';
+                pairBtn.textContent = 'Bump Together!';
                 pairBtn.disabled = this.pairingBusy;
                 pairBtn.addEventListener('click', async () => {
                     if (this.pairingBusy) {
@@ -179,15 +351,15 @@ export class LobbyView {
                     } finally {
                         this.pairingBusy = false;
                         pairBtn.disabled = false;
-                        pairBtn.textContent = 'Play Together';
+                        pairBtn.textContent = 'Bump Together!';
                         pairBtn.blur();
                     }
                 });
 
-                li.appendChild(nameSpan);
+                li.appendChild(idWrap);
                 li.appendChild(pairBtn);
                 this.friendsListEl.appendChild(li);
-            }
+            });
         }
     }
 }

@@ -1,5 +1,7 @@
 import { drawRabbit } from '../characters/rabbit-rig.js';
 import { drawSmiley } from '../characters/smiley-rig.js';
+import { drawHeartShape } from '../engine/particles.js';
+import { PALETTE } from '../engine/palette.js';
 
 const PREVIEW_LOGICAL_W = 260;
 const PREVIEW_LOGICAL_H = 220;
@@ -211,21 +213,35 @@ export class SelectView {
             const scaleY = 1 + Math.sin(t * (active ? 5.2 : 2.8) + 0.6) * 0.025;
             const wave = active ? Math.sin(t * 9) * 10 : 0;
 
+            ctx.fillStyle = PALETTE.SHADOW;
+            ctx.beginPath();
+            ctx.ellipse(width * 0.5, height * 0.88, 38, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
             ctx.save();
             ctx.translate(width * 0.5, height * 0.87);
-            ctx.scale(0.95, 0.95);
+            ctx.scale(1.02, 1.02);
             drawRabbit(ctx, {
                 offsetY: bob,
                 scaleX: 2 - scaleY,
                 scaleY,
                 earAngleL: -0.14 + Math.sin(t * 3.1) * 0.06,
-                earAngleR: 0.14 + Math.cos(t * 2.7) * 0.06,
-                armL: { dx: -32, dy: -28 },
-                armR: { dx: 32 + (active ? 6 : 0), dy: active ? -48 + wave : -28 },
-                expression: active ? 'happy' : (isBlink ? 'blink' : 'idle'),
-                blushScale: active ? 1.25 : 1,
+                earAngleR: 0.17 + Math.cos(t * 2.7) * 0.06,
+                armL: { dx: -33, dy: -16 },
+                armR: { dx: 33 + (active ? 10 : 0), dy: active ? -56 + wave : -16 },
+                expression: active ? 'giggle' : (isBlink ? 'blink' : 'idle'),
+                blushScale: active ? 1.18 : 1,
+                blushHashes: active,
             });
             ctx.restore();
+
+            if (active) {
+                ctx.save();
+                ctx.translate(width * 0.78, height * 0.24 + Math.sin(t * 5) * 4);
+                ctx.scale(0.75, 0.75);
+                drawHeartShape(ctx, 14, PALETTE.HEART_PINK, 2.6);
+                ctx.restore();
+            }
         }
 
         // Smiley preview
@@ -240,19 +256,33 @@ export class SelectView {
             const scaleY = 1 + Math.sin(t * (active ? 5.4 : 2.6) + 1.5) * 0.025;
             const wave = active ? Math.sin(t * 9) * 10 : 0;
 
+            ctx.fillStyle = PALETTE.SHADOW;
+            ctx.beginPath();
+            ctx.ellipse(width * 0.5, height * 0.88, 38, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
             ctx.save();
             ctx.translate(width * 0.5, height * 0.87);
-            ctx.scale(0.98, 0.98);
+            ctx.scale(1.02, 1.02);
             drawSmiley(ctx, {
                 offsetY: bob,
                 scaleX: 2 - scaleY,
                 scaleY,
-                armL: { dx: -32, dy: -28 },
-                armR: { dx: 32 + (active ? 6 : 0), dy: active ? -48 + wave : -28 },
-                expression: active ? 'happy' : (isBlink ? 'blink' : 'idle'),
-                blushAlpha: active ? 0.72 : 0.25,
+                armL: { dx: -33, dy: -15 },
+                armR: { dx: 33 + (active ? 10 : 0), dy: active ? -54 + wave : -15 },
+                expression: active ? 'giant_grin' : (isBlink ? 'blink' : 'idle'),
+                blushAlpha: active ? 0.78 : 0.18,
+                blushHashes: active,
             });
             ctx.restore();
+
+            if (active) {
+                ctx.save();
+                ctx.translate(width * 0.78, height * 0.24 + Math.sin(t * 5 + 1) * 4);
+                ctx.scale(0.75, 0.75);
+                drawHeartShape(ctx, 14, PALETTE.HEART_PINK, 2.6);
+                ctx.restore();
+            }
         }
     }
 }

@@ -1,4 +1,8 @@
-import { CONTROLS_CONFIG } from './config/controls.js';
+import {
+    CONTROLS_CONFIG,
+    findActionByKeyCode,
+    findEmoteByKeyCode,
+} from './config/controls.js';
 import { FixedLoop, resizeHiDpiCanvas } from './engine/loop.js';
 import { GameWorld } from './game/world.js';
 import { HttpPollingTransport } from './net/http-polling.js';
@@ -81,6 +85,7 @@ class LoveBitesApp {
             if (this.screen !== APP_SCREEN.PLAYING) {
                 return;
             }
+            this.hudView.pulseControl('action', actionId);
             const telemetry = this.world.getLocalTelemetry();
             try {
                 const res = await this.transport.sendAction(actionId, estServerNowMs, telemetry);
@@ -109,9 +114,9 @@ class LoveBitesApp {
             }
         };
 
-        this.world.onEmoteRequested = () => {
-            // Immediate telemetry sync feels snappier for emotes
+        this.world.onEmoteRequested = (emoteId) => {
             if (this.screen === APP_SCREEN.PLAYING) {
+                this.hudView.pulseControl('emote', emoteId);
                 const telemetry = this.world.getLocalTelemetry();
                 if (telemetry) {
                     this.transport.syncTelemetry(telemetry).catch(() => {});
@@ -170,7 +175,7 @@ class LoveBitesApp {
                 return;
             }
             if (e.repeat) {
-                if (this._isMovementKey(e.code)) {
+                if (this._isMovementKey(e.code) || findActionByKeyCode(e.code) || findEmoteByKeyCode(e.code)) {
                     e.preventDefault();
                 }
                 return;
@@ -233,6 +238,7 @@ class LoveBitesApp {
     }
 
     async handleSelectCharacter(charId) {
+        this.world.sfx.playUiTap();
         try {
             await this.transport.selectCharacter(charId);
         } catch (err) {
@@ -324,6 +330,7 @@ class LoveBitesApp {
         if (matchState === 'PLAYING') {
             if (this.screen !== APP_SCREEN.PLAYING) {
                 this.lastSeenClashSeq = Number(match.clashSeq || 0);
+                this.world.sfx.playMatchStart();
             }
             this._transitionScreen(APP_SCREEN.PLAYING);
             this.transport.setMode(POLL_MODE.PLAYING);
@@ -374,6 +381,9 @@ class LoveBitesApp {
             this.selectView.show();
             this.hudView.hide();
         } else if (nextScreen === APP_SCREEN.PLAYING) {
+            if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+            }
             this.lobbyView.hideAll();
             this.selectView.hide();
             this.hudView.show();
@@ -384,7 +394,7 @@ class LoveBitesApp {
         const estServerNowMs = this.transport.estimateServerNowMs();
         this.world.step(dt, estServerNowMs);
         if (this.screen === APP_SCREEN.PLAYING) {
-            this.hudView.updateReach(this.world.isInReach());
+            this.hudView.updateReach(this.world.isInReach(), this.world.getClosenessRatio());
         }
     }
 
