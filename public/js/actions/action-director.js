@@ -16,6 +16,10 @@ import { HAMMER_ACTION } from './hammer.js';
 import { HUG_ACTION } from './hug.js';
 import { BED_ACTION } from './bed.js';
 import { PINCH_ACTION } from './pinch.js';
+import { POUNCE_ACTION } from './pounce.js';
+import { MASSAGE_ACTION } from './massage.js';
+import { HEART_THROW_ACTION } from './heart-throw.js';
+import { CARROT_FEED_ACTION } from './carrot-feed.js';
 import { evaluateSoloEmote } from './emotes.js';
 
 export const COUPLED_REGISTRY = Object.freeze({
@@ -27,9 +31,13 @@ export const COUPLED_REGISTRY = Object.freeze({
     HUG: HUG_ACTION,
     BED: BED_ACTION,
     PINCH: PINCH_ACTION,
+    POUNCE: POUNCE_ACTION,
+    MASSAGE: MASSAGE_ACTION,
+    HEART_THROW: HEART_THROW_ACTION,
+    CARROT_FEED: CARROT_FEED_ACTION,
 });
 
-const HAPPY_PIYO_ACTIONS = new Set(['KISS', 'HUG', 'BED']);
+const HAPPY_PIYO_ACTIONS = new Set(['KISS', 'HUG', 'BED', 'MASSAGE', 'HEART_THROW']);
 
 export class ActionDirector {
     constructor({ sfx = null, particles = null, camera = null, stage = null } = {}) {
@@ -400,15 +408,38 @@ export class ActionDirector {
                     this.sfx?.playSmooch();
                     this.particles?.spawn('heart', {
                         x: p.worldX + p.facing * 48,
-                        y: p.worldY - 102,
-                        vx: p.facing * 125,
+                        y: p.worldY - 96,
+                        vx: p.facing * 130,
                         vy: -44,
-                        scale: 1.25,
-                        lifeMs: 900,
+                        scale: 1.28,
+                        lifeMs: 920,
                     });
-                } else if ((p.emote === 'WAVE' || p.emote === 'CRY') && !this.emoteCues.has(cueTag)) {
+                } else if (p.emote !== 'BLOW_HEART' && !this.emoteCues.has(cueTag)) {
                     this.emoteCues.set(cueTag, true);
-                    this.sfx?.playEmote();
+                    this.sfx?.playEmote(p.emote);
+                    if (p.emote === 'TANTRUM') {
+                        this.particles?.spawn('anger', {
+                            x: p.worldX + p.facing * 34,
+                            y: p.worldY - 122,
+                            vy: -14,
+                            scale: 1.05,
+                            lifeMs: 850,
+                        });
+                        this.particles?.spawnSteamClouds(p.worldX, p.worldY - 92);
+                    } else if (p.emote === 'DANCE') {
+                        for (const side of [-1, 1]) {
+                            this.particles?.spawn('note', {
+                                x: p.worldX + side * 42,
+                                y: p.worldY - 106,
+                                vx: side * 26,
+                                vy: -52,
+                                color: side < 0 ? PALETTE.HEART_PINK : PALETTE.STAR_YELLOW,
+                                lifeMs: 950,
+                            });
+                        }
+                    } else if (p.emote === 'SULK') {
+                        this.particles?.spawnSweatDrops(p.worldX, p.worldY - 46, 1);
+                    }
                 }
             }
         }

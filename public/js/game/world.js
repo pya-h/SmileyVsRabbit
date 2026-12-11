@@ -341,6 +341,12 @@ export class GameWorld {
             renderables.push({ id, charKind, entry });
         }
         renderables.sort((a, b) => {
+            if (evalResult.isCoupledPlaying) {
+                const dz = (a.entry.zBias ?? 0) - (b.entry.zBias ?? 0);
+                if (dz !== 0) {
+                    return dz;
+                }
+            }
             const dy = a.entry.worldY - b.entry.worldY;
             if (Math.abs(dy) > 0.001) {
                 return dy;

@@ -7,80 +7,84 @@ export const BITE_ACTION = {
 
     evaluateCoupled(t, ctx) {
         const isRabbitAttacker = ctx.attackerKind === 'rabbit';
-        const approach = easeInOutCubic(windowT(t, 0.06, 0.28));
+        const approach = easeInOutCubic(windowT(t, 0.06, 0.26));
         const depart = easeInOutCubic(windowT(t, 0.78, 1.0));
         const active = approach * (1 - depart);
 
-        const chewPhase = t >= 0.28 && t <= 0.78 ? Math.sin(windowT(t, 0.28, 0.78) * Math.PI * 6) : 0;
+        const chewPhase = t >= 0.26 && t <= 0.78 ? Math.sin(windowT(t, 0.26, 0.78) * Math.PI * 6) : 0;
         const chewClench = Math.max(0, chewPhase);
 
-        for (const [key, cueT] of [['b1', 0.30], ['b2', 0.47], ['b3', 0.64]]) {
+        for (const [key, cueT] of [['b1', 0.28], ['b2', 0.46], ['b3', 0.64]]) {
             if (t >= cueT) {
                 ctx.once(key, () => {
                     ctx.sfx?.playChomp();
-                    ctx.particles?.spawnSweatDrops(ctx.anchor.x + ctx.dir * 26, ctx.anchor.y - 68, 1);
+                    ctx.camera?.addShake(2.6, 90);
+                    ctx.particles?.spawnSweatDrops(ctx.anchor.x + ctx.dir * 28, ctx.anchor.y - 78, 1);
                 });
             }
         }
 
         if (isRabbitAttacker) {
-            // Spoiled Rabbit #01: rabbit unhinges jaw over smiley's calm-shocked dome
-            const chompMorph = clamp(windowT(t, 0.14, 0.32) * (1 - depart), 0, 1);
+            // Spoiled_Rabbit #01 & Sptlee #027: rabbit hops up and latches open side-jaw right over smiley's dome with drool splash
+            const chompMorph = clamp(windowT(t, 0.12, 0.28) * (1 - depart), 0, 1);
             const attackerPose = {
                 zBias: 2,
-                relX: lerp(-56, -34, active),
-                relY: -2 * active,
-                offsetY: -34 * active - Math.sin(windowT(t, 0.12, 0.32) * Math.PI) * 14,
-                rotation: 0.22 * active,
-                headRot: 0.16 * active + chewClench * 0.08,
+                relX: lerp(-58, -42, active) + chewClench * 3,
+                offsetY: -24 * active - Math.sin(windowT(t, 0.10, 0.28) * Math.PI) * 14,
+                rotation: 0.18 * active + chewClench * 0.05,
+                headRot: 0.12 * active + chewClench * 0.07,
                 morph: { wide_chomp: chompMorph },
-                expression: chompMorph > 0.35 ? 'chomp_teeth' : 'idle',
-                armL: { dx: -26, dy: -26 },
-                armR: { dx: lerp(32, 42, active), dy: lerp(-28, -42, active) },
+                expression: chompMorph > 0.32 ? 'chomp_teeth' : 'idle',
+                armL: { dx: 18, dy: lerp(-16, -42, active) },
+                armR: { dx: lerp(33, 46, active), dy: lerp(-16, -50, active) },
             };
 
             const defenderPose = {
                 zBias: 0,
-                relX: lerp(56, 22, active),
+                relX: lerp(58, 43, active),
                 offsetY: 6 * active,
-                scaleY: 1 - chewClench * 0.06,
-                scaleX: 1 + chewClench * 0.05,
-                lookX: 4,
-                expression: active > 0.35 ? 'shock_sweat' : 'idle',
-                armL: { dx: -24, dy: -16 },
-                armR: { dx: 24, dy: -16 },
+                scaleY: 1 - chewClench * 0.065,
+                scaleX: 1 + chewClench * 0.055,
+                lookX: 3,
+                lookY: -1,
+                droolSplash: active > 0.35,
+                expression: active > 0.32 ? 'shock_sweat' : 'idle',
+                armL: { dx: -26, dy: -14 },
+                armR: { dx: 26, dy: -14 },
             };
 
-            return { attackerPose, defenderPose, cameraZoom: 1 + 0.06 * active };
+            return { attackerPose, defenderPose, cameraZoom: 1 + 0.065 * active };
         }
 
-        // RaniRabbit #054: smiley leans in and latches onto rabbit's plump pink cheek
+        // RaniRabbit #054: smiley leans dome over rabbit's plump pink cheek while rabbit clenches teeth
         const attackerPose = {
             zBias: 2,
-            relX: lerp(-56, -30, active) + chewClench * 4,
-            rotation: 0.1 * active,
-            expression: active > 0.32 ? 'chomp_latch' : 'idle',
-            armR: { dx: lerp(32, 44, active), dy: lerp(-28, -44, active) },
+            relX: lerp(-58, -38, active) + chewClench * 4,
+            rotation: 0.12 * active,
+            expression: active > 0.30 ? 'chomp_latch' : 'idle',
+            armR: { dx: lerp(33, 46, active), dy: lerp(-15, -48, active) },
+            armL: { dx: lerp(-33, 16, active), dy: lerp(-15, -38, active) },
         };
 
         const defenderPose = {
             zBias: 0,
-            relX: lerp(56, 34, active),
-            rotation: -0.1 * active - chewClench * 0.05,
-            expression: active > 0.32 ? 'squint_pain' : 'idle',
+            relX: lerp(58, 40, active),
+            rotation: -0.11 * active - chewClench * 0.05,
+            expression: active > 0.30 ? 'squint_pain' : 'idle',
+            blushHashes: active > 0.30,
             cheekIndentSide: 1,
-            cheekIndentAmount: active > 0.32 ? 0.95 : 0,
-            armL: { dx: -36, dy: -36 },
-            armR: { dx: 28, dy: -22 },
+            cheekIndentAmount: active > 0.30 ? 0.98 : 0,
+            armL: { dx: -34, dy: -36 },
+            armR: { dx: 30, dy: -20 },
         };
 
         return {
             attackerPose,
             defenderPose,
-            cameraZoom: 1 + 0.06 * active,
+            cameraZoom: 1 + 0.065 * active,
             drawFront: (c, inkW) => {
-                if (active > 0.45) {
-                    drawShockZaps(c, 58, -135, inkW * 0.72);
+                if (active > 0.42) {
+                    drawShockZaps(c, 56, -126, inkW * 0.74);
                 }
             },
         };
@@ -90,10 +94,10 @@ export const BITE_ACTION = {
         const snap = Math.sin(clamp(t, 0, 1) * Math.PI);
         return {
             offsetX: snap * 24,
-            offsetY: -snap * 6,
-            morph: { wide_chomp: snap * 0.8 },
-            expression: 'shock',
-            armR: { dx: 40, dy: -36 },
+            offsetY: -snap * 7,
+            morph: { wide_chomp: snap * 0.85 },
+            expression: snap > 0.35 ? 'chomp_teeth' : 'shock',
+            armR: { dx: 40, dy: -42 },
         };
     },
 };

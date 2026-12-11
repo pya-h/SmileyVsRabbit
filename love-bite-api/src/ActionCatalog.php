@@ -48,20 +48,27 @@ final class ActionCatalog
         'WAVE',
         'CRY',
         'BLOW_HEART',
+        'TANTRUM',
+        'DANCE',
+        'SULK',
     ];
 
     /**
      * @var array<string, array{reachX: float, reachY: float, windupMs: int, durationMs: int}>
      */
     public const COUPLED_ACTIONS = [
-        'KISS' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 95, 'durationMs' => 1500],
-        'BITE' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 100, 'durationMs' => 1650],
-        'SWALLOW' => ['reachX' => 0.16, 'reachY' => 0.10, 'windupMs' => 120, 'durationMs' => 2100],
-        'HIT' => ['reachX' => 0.16, 'reachY' => 0.09, 'windupMs' => 85, 'durationMs' => 1450],
-        'HAMMER' => ['reachX' => 0.18, 'reachY' => 0.10, 'windupMs' => 135, 'durationMs' => 1850],
+        'KISS' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 95, 'durationMs' => 1550],
+        'BITE' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 100, 'durationMs' => 1700],
+        'SWALLOW' => ['reachX' => 0.16, 'reachY' => 0.10, 'windupMs' => 120, 'durationMs' => 2150],
+        'HIT' => ['reachX' => 0.16, 'reachY' => 0.09, 'windupMs' => 85, 'durationMs' => 1500],
+        'HAMMER' => ['reachX' => 0.18, 'reachY' => 0.10, 'windupMs' => 135, 'durationMs' => 1900],
         'HUG' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 95, 'durationMs' => 1750],
-        'BED' => ['reachX' => 0.17, 'reachY' => 0.10, 'windupMs' => 130, 'durationMs' => 2300],
-        'PINCH' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 100, 'durationMs' => 1650],
+        'BED' => ['reachX' => 0.17, 'reachY' => 0.10, 'windupMs' => 130, 'durationMs' => 2350],
+        'PINCH' => ['reachX' => 0.15, 'reachY' => 0.09, 'windupMs' => 100, 'durationMs' => 1700],
+        'POUNCE' => ['reachX' => 0.21, 'reachY' => 0.10, 'windupMs' => 105, 'durationMs' => 1750],
+        'MASSAGE' => ['reachX' => 0.16, 'reachY' => 0.09, 'windupMs' => 110, 'durationMs' => 2050],
+        'HEART_THROW' => ['reachX' => 0.20, 'reachY' => 0.10, 'windupMs' => 120, 'durationMs' => 1850],
+        'CARROT_FEED' => ['reachX' => 0.16, 'reachY' => 0.09, 'windupMs' => 100, 'durationMs' => 1800],
     ];
 
     /**

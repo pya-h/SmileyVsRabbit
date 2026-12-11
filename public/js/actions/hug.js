@@ -21,39 +21,48 @@ export const HUG_ACTION = {
             });
         }
 
+        // tight cheek-to-cheek mochi squish matching Spoiled_Rabbit #28 & Sptlee #093
         const attackerPose = {
-            relX: lerp(-56, -24, active) + sway * 5,
+            zBias: 2,
+            relX: lerp(-58, -38, active) + sway * 5.5,
             rotation: 0.08 * active + sway * 0.07,
-            expression: active > 0.25 ? 'happy' : 'idle',
-            blushAlpha: 0.88 * active,
-            armL: { dx: -24, dy: -24 },
-            armR: { dx: lerp(30, 48, active), dy: lerp(-28, -46, active) },
+            morph: { cheek_squish_right: 0.82 * active },
+            expression: active > 0.24 ? 'happy' : 'idle',
+            blushAlpha: 0.92 * active,
+            blushScale: 1 + 0.16 * active,
+            blushHashes: active > 0.35,
+            armL: { dx: lerp(-33, 16, active), dy: lerp(-16, -34, active) },
+            armR: { dx: lerp(33, 46, active), dy: lerp(-16, -40, active) },
         };
 
         const defenderPose = {
-            relX: lerp(56, 24, active) + sway * 5,
+            zBias: 0,
+            relX: lerp(58, 38, active) + sway * 5.5,
             rotation: -0.08 * active + sway * 0.07,
-            expression: active > 0.25 ? 'happy' : 'idle',
-            blushAlpha: 0.88 * active,
-            armL: { dx: -24, dy: -24 },
-            armR: { dx: lerp(30, 46, active), dy: lerp(-28, -44, active) },
+            morph: { cheek_squish_right: 0.82 * active },
+            expression: active > 0.24 ? 'happy' : 'idle',
+            blushAlpha: 0.92 * active,
+            blushScale: 1 + 0.16 * active,
+            blushHashes: active > 0.35,
+            armL: { dx: lerp(-33, 14, active), dy: lerp(-16, -32, active) },
+            armR: { dx: lerp(33, 44, active), dy: lerp(-16, -38, active) },
         };
 
         return {
             attackerPose,
             defenderPose,
-            cameraZoom: 1 + 0.055 * active,
+            cameraZoom: 1 + 0.06 * active,
             drawFront: (c, inkW) => {
                 if (active > 0.45) {
-                    const heartBeat = 1 + Math.abs(sway) * 0.16;
+                    const heartBeat = 1 + Math.abs(sway) * 0.18;
                     c.save();
-                    c.translate(sway * 5, -158);
+                    c.translate(sway * 5.5, -148);
                     c.scale(heartBeat, heartBeat);
-                    drawHeartShape(c, 18, PALETTE.HEART_PINK, inkW * 0.78);
+                    drawHeartShape(c, 19, PALETTE.HEART_PINK, inkW * 0.80);
                     c.restore();
 
-                    if (Math.abs(sway) > 0.4) {
-                        drawSwayLines(c, sway * 5, -20, sway < 0 ? -1 : 1, inkW * 0.65);
+                    if (Math.abs(sway) > 0.36) {
+                        drawSwayLines(c, sway * 5.5, -18, sway < 0 ? -1 : 1, inkW * 0.68);
                     }
                 }
             },
@@ -64,8 +73,9 @@ export const HUG_ACTION = {
         const reach = Math.sin(clamp(t, 0, 1) * Math.PI);
         return {
             offsetX: reach * 20,
-            armL: { dx: 18, dy: -40 },
-            armR: { dx: 44, dy: -40 },
+            expression: 'happy',
+            armL: { dx: 18, dy: -38 },
+            armR: { dx: 44, dy: -38 },
         };
     },
 };

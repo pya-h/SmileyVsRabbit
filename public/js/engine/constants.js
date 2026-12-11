@@ -29,14 +29,18 @@ export const WHIFF_DURATION_MS = 380;
 export const EMOTE_DURATION_MS = 1400;
 
 export const ACTION_CATALOG = Object.freeze({
-    KISS: { id: 'KISS', reachX: 0.15, reachY: 0.09, windupMs: 95, durationMs: 1500 },
-    BITE: { id: 'BITE', reachX: 0.15, reachY: 0.09, windupMs: 100, durationMs: 1650 },
-    SWALLOW: { id: 'SWALLOW', reachX: 0.16, reachY: 0.10, windupMs: 120, durationMs: 2100 },
-    HIT: { id: 'HIT', reachX: 0.16, reachY: 0.09, windupMs: 85, durationMs: 1450 },
-    HAMMER: { id: 'HAMMER', reachX: 0.18, reachY: 0.10, windupMs: 135, durationMs: 1850 },
+    KISS: { id: 'KISS', reachX: 0.15, reachY: 0.09, windupMs: 95, durationMs: 1550 },
+    BITE: { id: 'BITE', reachX: 0.15, reachY: 0.09, windupMs: 100, durationMs: 1700 },
+    SWALLOW: { id: 'SWALLOW', reachX: 0.16, reachY: 0.10, windupMs: 120, durationMs: 2150 },
+    HIT: { id: 'HIT', reachX: 0.16, reachY: 0.09, windupMs: 85, durationMs: 1500 },
+    HAMMER: { id: 'HAMMER', reachX: 0.18, reachY: 0.10, windupMs: 135, durationMs: 1900 },
     HUG: { id: 'HUG', reachX: 0.15, reachY: 0.09, windupMs: 95, durationMs: 1750 },
-    BED: { id: 'BED', reachX: 0.17, reachY: 0.10, windupMs: 130, durationMs: 2300 },
-    PINCH: { id: 'PINCH', reachX: 0.15, reachY: 0.09, windupMs: 100, durationMs: 1650 },
+    BED: { id: 'BED', reachX: 0.17, reachY: 0.10, windupMs: 130, durationMs: 2350 },
+    PINCH: { id: 'PINCH', reachX: 0.15, reachY: 0.09, windupMs: 100, durationMs: 1700 },
+    POUNCE: { id: 'POUNCE', reachX: 0.21, reachY: 0.10, windupMs: 105, durationMs: 1750 },
+    MASSAGE: { id: 'MASSAGE', reachX: 0.16, reachY: 0.09, windupMs: 110, durationMs: 2050 },
+    HEART_THROW: { id: 'HEART_THROW', reachX: 0.20, reachY: 0.10, windupMs: 120, durationMs: 1850 },
+    CARROT_FEED: { id: 'CARROT_FEED', reachX: 0.16, reachY: 0.09, windupMs: 100, durationMs: 1800 },
 });
 
 export function depthScaleForY(normY) {

@@ -8,67 +8,90 @@ export const BED_ACTION = {
     id: 'BED',
 
     evaluateCoupled(t, ctx) {
-        const bedPop = t < 0.84 ? easeOutBack(windowT(t, 0.0, 0.22), 1.3) : 1 - easeInOutCubic(windowT(t, 0.84, 1.0));
-        const blanketTuck = t < 0.84 ? easeInOutCubic(windowT(t, 0.16, 0.36)) : 1 - easeInOutCubic(windowT(t, 0.84, 0.98));
-        const diveIn = easeInOutCubic(windowT(t, 0.50, 0.64));
-        const hopOut = easeInOutCubic(windowT(t, 0.82, 1.0));
-        const pat = t >= 0.28 && t <= 0.50 ? Math.abs(Math.sin(windowT(t, 0.28, 0.50) * Math.PI * 2)) : 0;
+        const bedPop = t < 0.84
+            ? easeOutBack(windowT(t, 0.0, 0.22), 1.28)
+            : 1 - easeInOutCubic(windowT(t, 0.84, 1.0));
+        const blanketTuck = t < 0.84
+            ? easeInOutCubic(windowT(t, 0.14, 0.34))
+            : 1 - easeInOutCubic(windowT(t, 0.84, 0.98));
+        const diveIn = easeInOutCubic(windowT(t, 0.48, 0.64));
+        const hopOut = easeInOutCubic(windowT(t, 0.84, 1.0));
+        const pat = t >= 0.26 && t <= 0.48 ? Math.abs(Math.sin(windowT(t, 0.26, 0.48) * Math.PI * 3)) : 0;
 
-        if (t >= 0.28) {
+        if (t >= 0.26) {
             ctx.once('tuck', () => ctx.sfx?.playSnuggle());
         }
-        if (t >= 0.62) {
+        if (t >= 0.56) {
+            ctx.once('bed_hop', () => ctx.sfx?.playSquish?.());
+        }
+        if (t >= 0.64) {
             ctx.once('zzz', () => {
-                ctx.particles?.spawnHeartBurst(ctx.anchor.x, ctx.anchor.y - 140, 2);
-                ctx.particles?.spawn('zzz', { x: ctx.anchor.x + 12, y: ctx.anchor.y - 135, vx: 12, vy: -42, lifeMs: 850 });
+                ctx.particles?.spawnHeartBurst(ctx.anchor.x, ctx.anchor.y - 142, 2);
+                ctx.particles?.spawn('zzz', { x: ctx.anchor.x + 16, y: ctx.anchor.y - 135, vx: 12, vy: -42, lifeMs: 880 });
             });
         }
 
-        const attackerPosX = t < 0.50
-            ? lerp(-56, -74, easeInOutCubic(windowT(t, 0.0, 0.24)))
-            : t < 0.82
-                ? lerp(-74, -36, diveIn)
+        const clampedBed = clamp(bedPop, 0, 1);
+        const tuckedTogether = t >= 0.62 && t < 0.84 ? 1 - hopOut : t >= 0.48 && t < 0.62 ? diveIn : 0;
+
+        const attackerPosX = t < 0.48
+            ? lerp(-56, -78, easeInOutCubic(windowT(t, 0.0, 0.22)))
+            : t < 0.84
+                ? lerp(-78, -36, diveIn)
                 : lerp(-36, -56, hopOut);
 
+        // attacker pats quilt like SR_018 then snuggles head-on-pillow beside partner like SP_103
+        const attackerOffsetY = t >= 0.48 && t < 0.64
+            ? -Math.sin(diveIn * Math.PI) * 34 + diveIn * 6
+            : t >= 0.64 && t < 0.84
+                ? 6
+                : lerp(6, 0, hopOut) * (t >= 0.84 ? 1 : 0);
+
         const attackerPose = {
+            zBias: t < 0.56 ? 2 : 1,
             relX: attackerPosX,
-            offsetY: t >= 0.50 && t < 0.64 ? -Math.sin(diveIn * Math.PI) * 38 : t >= 0.64 && t < 0.82 ? -2 : 0,
-            rotation: t >= 0.24 && t < 0.50 ? 0.12 + pat * 0.08 : 0,
-            scaleX: lerp(1, 0.94, clamp(bedPop, 0, 1)),
-            scaleY: lerp(1, 0.94, clamp(bedPop, 0, 1)),
-            expression: t >= 0.64 && t < 0.84 ? 'sleep' : t >= 0.24 ? 'happy' : 'idle',
-            blushAlpha: 0.75 * clamp(bedPop, 0, 1),
-            armR: t >= 0.24 && t < 0.50 ? { dx: 46, dy: -46 + pat * 12 } : { dx: 24, dy: -24 },
+            offsetY: attackerOffsetY,
+            rotation: t >= 0.22 && t < 0.48 ? 0.14 + pat * 0.08 : 0.05 * tuckedTogether,
+            morph: { cheek_squish_right: 0.65 * tuckedTogether },
+            scaleX: lerp(1, 0.94, clampedBed),
+            scaleY: lerp(1, 0.94, clampedBed),
+            expression: t >= 0.62 && t < 0.84 ? 'sleep' : t >= 0.22 ? 'happy' : 'idle',
+            blushAlpha: 0.82 * clampedBed,
+            armR: t >= 0.22 && t < 0.48 ? { dx: 48, dy: -38 + pat * 14 } : { dx: 24, dy: -14 },
+            armL: { dx: -26, dy: -14 },
         };
 
         const defenderPose = {
-            relX: lerp(56, 40, clamp(bedPop, 0, 1)),
-            offsetY: -2 * clamp(bedPop, 0, 1),
-            scaleX: lerp(1, 0.94, clamp(bedPop, 0, 1)),
-            scaleY: lerp(1, 0.94, clamp(bedPop, 0, 1)),
-            expression: t >= 0.56 && t < 0.84 ? 'happy' : t >= 0.24 ? 'sleep' : 'idle',
-            blushAlpha: 0.8 * clamp(bedPop, 0, 1),
-            armL: { dx: -22, dy: -22 },
-            armR: { dx: 22, dy: -22 },
+            zBias: 0,
+            relX: lerp(56, 36, clampedBed),
+            offsetY: 6 * clampedBed,
+            rotation: -0.05 * tuckedTogether,
+            morph: { cheek_squish_right: 0.65 * tuckedTogether },
+            scaleX: lerp(1, 0.94, clampedBed),
+            scaleY: lerp(1, 0.94, clampedBed),
+            expression: t >= 0.20 && t < 0.84 ? 'sleep' : 'idle',
+            blushAlpha: 0.86 * clampedBed,
+            armL: { dx: -22, dy: -12 },
+            armR: { dx: 22, dy: -12 },
         };
 
         return {
             attackerPose,
             defenderPose,
-            cameraZoom: 1 + 0.04 * clamp(bedPop, 0, 1),
+            cameraZoom: 1 + 0.05 * clampedBed,
             drawBehind: (c, inkW) => {
                 if (bedPop > 0.02) {
-                    drawBedHeadboard(c, 0, 0, clamp(bedPop, 0, 1), inkW * 0.96);
+                    drawBedHeadboard(c, 0, 8, clampedBed, inkW * 0.96);
                 }
             },
             drawFront: (c, inkW) => {
                 if (bedPop > 0.02 && blanketTuck > 0.02) {
-                    drawBedBlanket(c, 0, 10, clamp(blanketTuck, 0, 1), clamp(bedPop, 0, 1), inkW * 0.96);
+                    drawBedBlanket(c, 0, 18, clamp(blanketTuck, 0, 1), clampedBed, inkW * 0.96);
                 }
-                if (t >= 0.64 && t <= 0.84) {
+                if (t >= 0.62 && t <= 0.84) {
                     c.save();
-                    c.translate(0, -160);
-                    drawHeartShape(c, 16, PALETTE.HEART_PINK, inkW * 0.75);
+                    c.translate(2, -148);
+                    drawHeartShape(c, 17, PALETTE.HEART_PINK, inkW * 0.78);
                     c.restore();
                 }
             },
