@@ -27,13 +27,13 @@ function drawMiniAvatar(canvas, characterChoice) {
 
     ctx.save();
     if (characterChoice === 'smiley') {
-        ctx.translate(18, 35);
+        ctx.translate(18, 36);
         ctx.scale(0.24, 0.24);
-        drawSmiley(ctx, { blushAlpha: 0.4 }, 3.8);
+        drawSmiley(ctx, { blushAlpha: 0.42 }, 3.4);
     } else {
         ctx.translate(18, 38);
         ctx.scale(0.22, 0.22);
-        drawRabbit(ctx, {}, 3.8);
+        drawRabbit(ctx, {}, 3.4);
     }
     ctx.restore();
 }

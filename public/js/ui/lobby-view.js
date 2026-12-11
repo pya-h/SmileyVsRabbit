@@ -144,50 +144,70 @@ export class LobbyView {
         ctx.clearRect(0, 0, width, height);
 
         const isBlink = (t % 3.8) > 3.66;
-        const bobR = Math.sin(t * 3.4) * 3;
-        const bobS = Math.sin(t * 3.4 + 1.1) * 3;
+        const bobS = Math.sin(t * 3.4) * 3;
+        const bobR = Math.sin(t * 3.4 + 1.1) * 3;
         const wave = Math.sin(t * 7.5) * 9;
 
-        // shadows
+        // tiny meadow flowers along the bottom strip matching the sticker-book theme
+        ctx.save();
+        for (const [fx, fy, petal] of [[42, 118, '#FFFFFF'], [188, 121, '#FF9EB5'], [342, 116, '#FFFFFF']]) {
+            ctx.fillStyle = petal;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.arc(fx + Math.cos(a) * 4.5, fy + Math.sin(a) * 3.5, 3.0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#FFD94A';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // shadows for Smiley (left) and Rabbit (right)
         ctx.fillStyle = PALETTE.SHADOW;
         ctx.beginPath();
-        ctx.ellipse(134, 124, 28, 6.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(128, 124, 28, 6.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(246, 124, 28, 6.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(250, 124, 28, 6.5, 0, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.save();
-        ctx.translate(134, 123);
-        ctx.scale(0.63, 0.63);
+        ctx.translate(128, 123);
+        ctx.scale(0.62, 0.62);
+        drawSmiley(ctx, {
+            offsetY: bobS,
+            lookX: 2,
+            expression: isBlink ? 'blink' : 'idle',
+            blushAlpha: 0.55,
+            armR: { dx: 40 + wave * 0.4, dy: -50 - wave * 0.6 },
+        });
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(250, 123);
+        ctx.scale(-0.62, 0.62);
         drawRabbit(ctx, {
             offsetY: bobR,
             lookX: 2,
-            earAngleL: -0.14 + Math.sin(t * 3) * 0.06,
-            earAngleR: 0.17 + Math.cos(t * 2.8) * 0.06,
+            earAngleL: -0.20 + Math.sin(t * 3) * 0.06,
+            earAngleR: 0.21 + Math.cos(t * 2.8) * 0.06,
             expression: isBlink ? 'blink' : 'happy',
             blushHashes: true,
             armR: { dx: 42 + wave * 0.5, dy: -56 + wave },
         });
         ctx.restore();
 
-        ctx.save();
-        ctx.translate(246, 123);
-        ctx.scale(-0.63, 0.63);
-        drawSmiley(ctx, {
-            offsetY: bobS,
-            lookX: 2,
-            expression: isBlink ? 'blink' : 'idle',
-            blushAlpha: 0.55,
-            armR: { dx: 40 - wave * 0.4, dy: -50 - wave * 0.6 },
-        });
-        ctx.restore();
-
         // tiny Piyo chick cheering beside Spoiled Rabbit matching SR_043 trio
         const piyoHop = Math.abs(Math.sin(t * 5.2)) * 4;
         ctx.save();
-        ctx.translate(78, 114 - piyoHop);
-        ctx.scale(0.64, 0.64);
+        ctx.translate(308, 114 - piyoHop);
+        ctx.scale(-0.64, 0.64);
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         ctx.strokeStyle = PALETTE.PIYO_ORANGE;
@@ -208,7 +228,7 @@ export class LobbyView {
         ctx.closePath();
         ctx.fillStyle = PALETTE.PIYO_YELLOW;
         ctx.fill();
-        ctx.lineWidth = 3.0;
+        ctx.lineWidth = 2.8;
         ctx.strokeStyle = PALETTE.INK;
         ctx.stroke();
 
@@ -234,9 +254,9 @@ export class LobbyView {
 
         const pulse = 0.85 + Math.sin(t * 4.5) * 0.12;
         ctx.save();
-        ctx.translate(190, 44 + Math.sin(t * 2.6) * 4);
+        ctx.translate(189, 44 + Math.sin(t * 2.6) * 4);
         ctx.scale(pulse, pulse);
-        drawHeartShape(ctx, 15, PALETTE.HEART_PINK, 2.8);
+        drawHeartShape(ctx, 15, PALETTE.HEART_PINK, 2.6);
         ctx.restore();
     }
 
@@ -324,7 +344,12 @@ export class LobbyView {
                 const badge = document.createElement('span');
                 badge.className = 'friend-badge';
                 badge.setAttribute('aria-hidden', 'true');
-                badge.textContent = idx % 2 === 0 ? '🐰' : '🙂';
+                const badgeCanvas = document.createElement('canvas');
+                badgeCanvas.className = 'friend-badge-canvas';
+                badgeCanvas.width = 28;
+                badgeCanvas.height = 28;
+                this._drawFriendAvatar(badgeCanvas, idx % 2 === 0 ? 'smiley' : 'rabbit');
+                badge.appendChild(badgeCanvas);
 
                 const nameSpan = document.createElement('span');
                 nameSpan.className = 'friend-name';
@@ -361,5 +386,29 @@ export class LobbyView {
                 this.friendsListEl.appendChild(li);
             });
         }
+    }
+
+    _drawFriendAvatar(canvas, kind) {
+        const ctx = canvas?.getContext?.('2d');
+        if (!ctx) {
+            return;
+        }
+        const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+        const size = 28;
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(size * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        if (kind === 'smiley') {
+            ctx.translate(14, 28);
+            ctx.scale(0.19, 0.19);
+            drawSmiley(ctx, { blushAlpha: 0.45 }, 3.4);
+        } else {
+            ctx.translate(14, 29);
+            ctx.scale(0.175, 0.175);
+            drawRabbit(ctx, { expression: 'happy' }, 3.4);
+        }
+        ctx.restore();
     }
 }

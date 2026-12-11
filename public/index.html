@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Love Bites — Cute Two-Player Love Bumps</title>
+    <title>Smiley VS Rabbit — Cute Two-Player Sticker Game</title>
     <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
     <main class="app-shell">
-        <section class="stage-frame" aria-label="Love Bites Game Stage">
+        <section class="stage-frame" aria-label="Smiley VS Rabbit Game Stage">
             <canvas id="stage-canvas" width="1280" height="720"></canvas>
 
             <!-- HUD Overlay (shown during PLAYING state) -->
@@ -22,7 +22,13 @@
                                 <span class="pill-role" id="hud-local-char">Rabbit</span>
                             </div>
                         </div>
-                        <span class="heart-vs" aria-hidden="true">&hearts;</span>
+                        <span class="heart-vs" aria-hidden="true">
+                            <svg class="hud-vs-svg" viewBox="0 0 64 58">
+                                <path d="M32 53 C28 49, 6 35, 6 19 C6 9, 14 4, 22 4 C27 4, 30.5 7, 32 11 C33.5 7, 37 4, 42 4 C50 4, 58 9, 58 19 C58 35, 36 49, 32 53 Z" fill="#FF476E" stroke="#000000" stroke-width="4.5" stroke-linejoin="round"/>
+                                <ellipse cx="20" cy="16" rx="5.5" ry="3.2" transform="rotate(-28 20 16)" fill="rgba(255,255,255,0.65)"/>
+                            </svg>
+                            <span class="hud-vs-text">VS</span>
+                        </span>
                         <div class="player-pill is-partner" id="hud-partner-pill">
                             <canvas id="hud-partner-avatar" class="pill-avatar" width="36" height="36"></canvas>
                             <div class="pill-text">
@@ -79,9 +85,19 @@
                     </div>
                     <div class="brand-header">
                         <div class="brand-badge">Two-Player Sticker Arcade</div>
-                        <h1 id="register-title" class="brand-title">Love Bites</h1>
+                        <h1 id="register-title" class="brand-title" aria-label="Smiley VS Rabbit">
+                            <span class="title-word title-smiley">Smiley</span>
+                            <span class="title-vs-heart" aria-hidden="true">
+                                <svg class="vs-heart-svg" viewBox="0 0 64 58">
+                                    <path d="M32 53 C28 49, 6 35, 6 19 C6 9, 14 4, 22 4 C27 4, 30.5 7, 32 11 C33.5 7, 37 4, 42 4 C50 4, 58 9, 58 19 C58 35, 36 49, 32 53 Z" fill="#FF476E" stroke="#000000" stroke-width="4" stroke-linejoin="round"/>
+                                    <ellipse cx="20" cy="16" rx="5.5" ry="3.2" transform="rotate(-28 20 16)" fill="rgba(255,255,255,0.68)"/>
+                                </svg>
+                                <span class="vs-text">VS</span>
+                            </span>
+                            <span class="title-word title-rabbit">Rabbit</span>
+                        </h1>
                         <p class="brand-subtitle">
-                            Spoiled Rabbit &amp; Smiley are ready to smooch, chomp, bonk, pounce, and snuggle!
+                            Smiley &amp; Spoiled Rabbit are ready to smooch, chomp, bonk, gulp, and snuggle!
                             Pick a unique nickname so your Player Two can find you.
                         </p>
                     </div>
@@ -156,7 +172,7 @@
                         </div>
                         <ul id="lobby-friends-list" class="friends-list"></ul>
                         <div id="lobby-empty-state" class="empty-state">
-                            Ask your friend to open <strong>Love Bites</strong> and press <strong>Connect</strong>.
+                            Ask your friend to open <strong>Smiley VS Rabbit</strong> and press <strong>Connect</strong>.
                             Click their name as soon as it pops up!
                         </div>
                     </div>
@@ -182,16 +198,6 @@
                     <div id="select-error" class="alert-banner is-hidden" role="alert"></div>
 
                     <div class="character-grid">
-                        <button type="button" class="char-card" id="select-rabbit-btn" data-character="rabbit">
-                            <span class="char-owner-badge is-hidden" id="select-rabbit-badge"></span>
-                            <div class="char-canvas-wrap">
-                                <canvas id="preview-rabbit-canvas" width="260" height="220"></canvas>
-                            </div>
-                            <span class="char-name">Spoiled Rabbit</span>
-                            <span class="char-tags">Dome Chomp &bull; Mega Gulp &bull; Flying Pounce</span>
-                            <span class="char-desc">Floppy ears, dramatic mochi cheeks, and chaotic love attacks!</span>
-                        </button>
-
                         <button type="button" class="char-card" id="select-smiley-btn" data-character="smiley">
                             <span class="char-owner-badge is-hidden" id="select-smiley-badge"></span>
                             <div class="char-canvas-wrap">
@@ -200,6 +206,16 @@
                             <span class="char-name">Smiley</span>
                             <span class="char-tags">Cheek Latch &bull; Mochi Knead &bull; Heart Slam</span>
                             <span class="char-desc">Unbothered round troublemaker with giant grins &amp; sneaky hugs!</span>
+                        </button>
+
+                        <button type="button" class="char-card" id="select-rabbit-btn" data-character="rabbit">
+                            <span class="char-owner-badge is-hidden" id="select-rabbit-badge"></span>
+                            <div class="char-canvas-wrap">
+                                <canvas id="preview-rabbit-canvas" width="260" height="220"></canvas>
+                            </div>
+                            <span class="char-name">Spoiled Rabbit</span>
+                            <span class="char-tags">Dome Chomp &bull; Mega Gulp &bull; Flying Pounce</span>
+                            <span class="char-desc">Floppy ears, dramatic mochi cheeks, and chaotic love attacks!</span>
                         </button>
                     </div>
                 </section>

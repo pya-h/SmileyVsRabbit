@@ -225,14 +225,14 @@ export class SelectView {
                 offsetY: bob,
                 scaleX: 2 - scaleY,
                 scaleY,
-                earAngleL: -0.14 + Math.sin(t * 3.1) * 0.06,
-                earAngleR: 0.17 + Math.cos(t * 2.7) * 0.06,
+                earAngleL: -0.22 + Math.sin(t * 3.1) * 0.06,
+                earAngleR: 0.23 + Math.cos(t * 2.7) * 0.06,
                 armL: { dx: -33, dy: -16 },
                 armR: { dx: 33 + (active ? 10 : 0), dy: active ? -56 + wave : -16 },
                 expression: active ? 'giggle' : (isBlink ? 'blink' : 'idle'),
                 blushScale: active ? 1.18 : 1,
                 blushHashes: active,
-            });
+            }, 2.75);
             ctx.restore();
 
             if (active) {
@@ -273,7 +273,7 @@ export class SelectView {
                 expression: active ? 'giant_grin' : (isBlink ? 'blink' : 'idle'),
                 blushAlpha: active ? 0.78 : 0.18,
                 blushHashes: active,
-            });
+            }, 2.75);
             ctx.restore();
 
             if (active) {
