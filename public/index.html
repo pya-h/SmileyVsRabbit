@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Bites — Cute Two-Player Love Bumps</title>
+    <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+    <main class="app-shell">
+        <section class="stage-frame" aria-label="Love Bites Game Stage">
+            <canvas id="stage-canvas" width="1280" height="720"></canvas>
+
+            <!-- HUD Overlay (shown during PLAYING state) -->
+            <div id="hud-view" class="hud-overlay is-hidden" aria-hidden="true">
+                <header class="hud-top">
+                    <div class="hud-players">
+                        <div class="player-pill is-local" id="hud-local-pill">
+                            <span class="pill-dot"></span>
+                            <span class="pill-label" id="hud-local-name">You</span>
+                            <span class="pill-role" id="hud-local-char">Rabbit</span>
+                        </div>
+                        <span class="heart-vs" aria-hidden="true">&hearts;</span>
+                        <div class="player-pill is-partner" id="hud-partner-pill">
+                            <span class="pill-dot"></span>
+                            <span class="pill-label" id="hud-partner-name">Partner</span>
+                            <span class="pill-role" id="hud-partner-char">Smiley</span>
+                        </div>
+                    </div>
+
+                    <div class="hud-center-status">
+                        <div id="hud-reach-badge" class="reach-badge">Move closer to bump!</div>
+                        <div id="hud-event-toast" class="event-toast is-hidden"></div>
+                    </div>
+
+                    <div class="hud-controls-top">
+                        <span id="hud-ping-badge" class="status-pill" title="Server sync latency">-- ms</span>
+                        <button type="button" id="hud-mute-btn" class="btn btn-chip" title="Toggle sound effects">SFX: On</button>
+                        <button type="button" id="hud-leave-btn" class="btn btn-danger btn-chip">Leave</button>
+                    </div>
+                </header>
+
+                <footer class="hud-bottom">
+                    <div class="hud-dock">
+                        <div class="dock-section dock-actions">
+                            <span class="dock-heading">Love Actions</span>
+                            <div id="hud-action-buttons" class="dock-buttons"></div>
+                        </div>
+                        <div class="dock-section dock-emotes">
+                            <span class="dock-heading">Emotes</span>
+                            <div id="hud-emote-buttons" class="dock-buttons"></div>
+                        </div>
+                        <div class="dock-move-hint" id="hud-move-hint"></div>
+                    </div>
+                </footer>
+            </div>
+
+            <!-- Menu Overlay Backdrop (REGISTER / LOBBY / CHAR_SELECT) -->
+            <div id="menu-backdrop" class="menu-backdrop">
+                <!-- Register Card -->
+                <section id="register-view" class="card-panel" aria-labelledby="register-title">
+                    <div class="brand-badge">Two-Player Couple Chaos</div>
+                    <h1 id="register-title" class="brand-title">Love Bites</h1>
+                    <p class="brand-subtitle">
+                        Spoiled Rabbit &amp; Smiley are ready to smoosh, bite, bonk, and snuggle!
+                        Pick a unique nickname so your friend can find you.
+                    </p>
+
+                    <form id="register-form" class="register-form" novalidate>
+                        <label class="field-label" for="player-name-input">Your Nickname</label>
+                        <div class="input-row">
+                            <input
+                                id="player-name-input"
+                                class="text-input"
+                                type="text"
+                                name="name"
+                                maxlength="20"
+                                autocomplete="nickname"
+                                placeholder="e.g. BunnyBoo"
+                                required
+                            >
+                            <button type="submit" id="register-submit-btn" class="btn btn-primary">
+                                Enter Lobby
+                            </button>
+                        </div>
+                        <p class="field-hint">2-20 characters: letters, numbers, spaces, _ or -</p>
+                        <div id="register-error" class="alert-banner is-hidden" role="alert"></div>
+                    </form>
+                </section>
+
+                <!-- Lobby Card -->
+                <section id="lobby-view" class="card-panel card-wide is-hidden" aria-labelledby="lobby-title">
+                    <div class="panel-header">
+                        <div>
+                            <div class="brand-badge">Lobby Matchmaking</div>
+                            <h2 id="lobby-title" class="panel-title">Find Your Player Two</h2>
+                        </div>
+                        <div class="header-meta">
+                            <span id="lobby-conn-pill" class="status-pill is-ok">Connected</span>
+                            <button type="button" id="lobby-switch-name-btn" class="btn btn-ghost btn-small">
+                                Switch Name
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lobby-self-bar">
+                        <div class="self-identity">
+                            <span class="self-caption">Signed in as</span>
+                            <strong id="lobby-player-name" class="self-name">Player</strong>
+                        </div>
+                        <div class="self-actions">
+                            <span id="lobby-status-pill" class="looking-pill">Not Looking</span>
+                            <button type="button" id="lobby-connect-btn" class="btn btn-primary">
+                                Connect (Look for Friend)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="lobby-error" class="alert-banner is-hidden" role="alert"></div>
+
+                    <div class="friends-box">
+                        <div class="friends-box-head">
+                            <h3>Friends Looking Right Now</h3>
+                            <span id="lobby-friends-count" class="count-pill">0 online</span>
+                        </div>
+                        <ul id="lobby-friends-list" class="friends-list"></ul>
+                        <div id="lobby-empty-state" class="empty-state">
+                            Ask your friend to open Love Bites and press <strong>Connect</strong>.
+                            Their name will pop right up here!
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Character Select Card -->
+                <section id="select-view" class="card-panel card-wide is-hidden" aria-labelledby="select-title">
+                    <div class="panel-header">
+                        <div>
+                            <div class="brand-badge">Partner Paired!</div>
+                            <h2 id="select-title" class="panel-title">
+                                Choose Your Character with <span id="select-partner-name">Partner</span>
+                            </h2>
+                        </div>
+                        <button type="button" id="select-leave-btn" class="btn btn-danger btn-small">
+                            Back to Lobby
+                        </button>
+                    </div>
+
+                    <p id="select-status-text" class="select-status-text">
+                        Click first to claim your favorite — both players lock in to start!
+                    </p>
+                    <div id="select-error" class="alert-banner is-hidden" role="alert"></div>
+
+                    <div class="character-grid">
+                        <button type="button" class="char-card" id="select-rabbit-btn" data-character="rabbit">
+                            <span class="char-owner-badge is-hidden" id="select-rabbit-badge"></span>
+                            <div class="char-canvas-wrap">
+                                <canvas id="preview-rabbit-canvas" width="260" height="220"></canvas>
+                            </div>
+                            <span class="char-name">Spoiled Rabbit</span>
+                            <span class="char-desc">Floppy ears, chaotic cheek squishes, unstoppable gulps!</span>
+                        </button>
+
+                        <button type="button" class="char-card" id="select-smiley-btn" data-character="smiley">
+                            <span class="char-owner-badge is-hidden" id="select-smiley-badge"></span>
+                            <div class="char-canvas-wrap">
+                                <canvas id="preview-smiley-canvas" width="260" height="220"></canvas>
+                            </div>
+                            <span class="char-name">Smiley</span>
+                            <span class="char-desc">Mochi-round troublemaker with cozy hugs &amp; sneaky bites!</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>
