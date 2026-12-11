@@ -1,3 +1,4 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
 import { drawPhantomSlapHands, drawSwingSmearArc } from '../characters/props.js';
@@ -46,29 +47,29 @@ export const HIT_ACTION = {
 
         const attackerPose = {
             zBias: 2,
-            relX: lerp(-56, -37, active),
+            relX: lerp(-58, -42, active),
             offsetY: -strike * 5 * active,
-            rotation: (0.14 + strike * 0.09) * active,
+            rotation: (0.14 + strike * 0.08) * active,
             expression: active > 0.25 ? 'giggle' : 'idle',
             blushHashes: active > 0.25,
             armR: active > 0.15 && isUpperSwing
-                ? { dx: 54, dy: -62 + (1 - strike) * 18 }
+                ? { dx: 52, dy: -56 + (1 - strike) * 16 }
                 : { dx: 33, dy: -20 },
             armL: active > 0.15 && !isUpperSwing
-                ? { dx: 50, dy: -48 + (1 - strike) * 16 }
+                ? { dx: 48, dy: -46 + (1 - strike) * 14 }
                 : { dx: -30, dy: -16 },
         };
 
         const defenderPose = {
             zBias: 0,
-            relX: lerp(56, 33, active) + strike * 8,
+            relX: lerp(58, 38, active) + strike * 8,
             rotation: -0.11 * active - strike * 0.09,
             headRot: -strike * 0.14,
             scaleX: 1 - strike * 0.05,
             scaleY: 1 + strike * 0.04,
             gooseBump: bumpGrowth,
             cheekIndentSide: 1,
-            cheekIndentAmount: strike > 0.35 ? 0.96 : 0.3 * active,
+            cheekIndentAmount: strike > 0.35 ? 0.96 : 0.35 * active,
             blushAlpha: 0.72 * active,
             expression: ctx.defenderKind === 'smiley' ? 'idle' : active > 0.35 ? 'squint_pain' : 'idle',
             armL: { dx: -30, dy: -16 },
@@ -81,14 +82,15 @@ export const HIT_ACTION = {
             cameraZoom: 1 + 0.055 * active,
             drawFront: (c, inkW) => {
                 if (t >= 0.16 && t <= 0.79) {
-                    // multi-arm comic phantom slap fan matching RaniRabbit #088 & Sptlee #081
-                    drawPhantomSlapHands(c, -16, -54, flurryT * 3, inkW * 0.85);
-                    if (strike > 0.42) {
+                    // multi-arm comic phantom slap fan positioned at attacker's reaching shoulder toward defender's cheek (SP_081)
+                    drawPhantomSlapHands(c, -2 / CHARACTER_BASE_SCALE, -56 / CHARACTER_BASE_SCALE, flurryT * 3, inkW * 0.85);
+                    if (strike > 0.38) {
+                        drawCheekImpactTicks(c, 22 / CHARACTER_BASE_SCALE, -68 / CHARACTER_BASE_SCALE, inkW * 0.75);
                         drawSwingSmearArc(
                             c,
-                            -4,
-                            -68,
-                            50,
+                            4 / CHARACTER_BASE_SCALE,
+                            -68 / CHARACTER_BASE_SCALE,
+                            48,
                             isUpperSwing ? -0.9 : 0.1,
                             isUpperSwing ? 0.25 : 1.0,
                             0.74,
@@ -109,3 +111,18 @@ export const HIT_ACTION = {
         };
     },
 };
+
+function drawCheekImpactTicks(ctx, x, y, inkWidth) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth;
+    ctx.lineCap = 'round';
+    for (const ang of [-0.9, -0.45, 0.1, 0.6]) {
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 10, Math.sin(ang) * 10);
+        ctx.lineTo(Math.cos(ang) * 19, Math.sin(ang) * 19);
+        ctx.stroke();
+    }
+    ctx.restore();
+}

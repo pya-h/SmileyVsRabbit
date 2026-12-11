@@ -1,9 +1,10 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, easeOutBack, easeOutQuad, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
 import { drawJumpArcLines, drawRadialSpeedLines } from '../characters/props.js';
 import { PALETTE } from '../engine/palette.js';
 
-// Spoiled_Rabbit #011, Sptlee #055, RaniRabbit #104: flying horizontal love tackle with comic speed lines
+// Spoiled_Rabbit #011, Sptlee #055, RaniRabbit #104: flying horizontal love tackle with bold comic speed lines
 export const POUNCE_ACTION = {
     id: 'POUNCE',
 
@@ -51,8 +52,8 @@ export const POUNCE_ACTION = {
                 relX: lerp(-72, -16, launch),
                 offsetY: -Math.sin(launch * Math.PI) * 34 - 14 * launch,
                 rotation: lerp(0.15, 0.92, launch),
-                earAngleL: -0.75,
-                earAngleR: -0.55,
+                earAngleL: -0.78,
+                earAngleR: -0.56,
                 scaleX: 1.08,
                 scaleY: 0.92,
                 expression: 'giggle',
@@ -112,14 +113,24 @@ export const POUNCE_ACTION = {
             defenderPose,
             cameraZoom: 1 + 0.075 * (1 - settle) * clamp(windowT(t, 0.14, 0.36), 0, 1),
             drawBehind: (c, inkW) => {
-                if (t >= 0.16 && t <= 0.56) {
-                    const lineAlpha = t < 0.38 ? 0.75 : 0.75 * (1 - windowT(t, 0.38, 0.56));
-                    drawRadialSpeedLines(c, 8, -58, lineAlpha, 112, 260, 24, Math.floor(t * 24), inkW * 0.72);
+                if (t >= 0.16 && t <= 0.60) {
+                    const lineAlpha = t < 0.42 ? 0.88 : 0.88 * (1 - windowT(t, 0.42, 0.60));
+                    drawRadialSpeedLines(
+                        c,
+                        8 / CHARACTER_BASE_SCALE,
+                        -58 / CHARACTER_BASE_SCALE,
+                        lineAlpha,
+                        108,
+                        255,
+                        28,
+                        Math.floor(t * 24),
+                        inkW * 0.82,
+                    );
                 }
             },
             drawFront: (c, inkW) => {
                 if (t >= 0.16 && t <= 0.38) {
-                    drawJumpArcLines(c, -48, -16, 1, inkW * 0.75);
+                    drawJumpArcLines(c, -48 / CHARACTER_BASE_SCALE, -16 / CHARACTER_BASE_SCALE, 1, inkW * 0.75);
                 }
             },
         };

@@ -1,15 +1,16 @@
-# Love Bites
+# Smiley VS Rabbit
 
-Playful real-time two-player couple "love-bumping" web game featuring authentic `@cocopry`-styled procedural Canvas 2D vector rigs of **Spoiled Rabbit**, **Smiley**, and **Piyo**, built to run cleanly on shared **cPanel PHP + SQLite** hosting with zero Node runtime, zero WebSocket daemon, and zero external image or GIF assets.
+Playful real-time two-player couple "love-bumping" web game featuring authentic `@cocopry`-styled procedural Canvas 2D vector rigs of **Smiley**, **Spoiled Rabbit**, and **Piyo**, built to run cleanly on shared **cPanel PHP + SQLite** hosting with zero Node runtime, zero WebSocket daemon, and zero external image or GIF assets.
 
 ## Features
 
-- **Sticker-Faithful Vector Engine:** Two-pass ink-and-fill rigs (`drawRabbit`, `drawSmiley`) with distinct torso-under-head chin contours, close-set tapered rabbit ears, squash-and-stretch morph targets (`wide_chomp`, `mega_swallow_jaw`, `stuffed_bulging_cheeks`, `pancake_squashed_dome`, `cheek_pinched_stretch`, `cheek_squish_right`, `melted_puddle`), goose-egg bumps, blush hash lines, radial speed lines, phantom multi-arm slap fans, 3D glossy hearts, carrot mallets, teal massage cushions, and a 3/4 cozy duvet bed.
+- **Sticker-Faithful Seamless Vector Engine:** One-piece open-throat ink-and-fill marshmallow rigs (`drawSmiley`, `drawRabbit`) with inverted-U chibi legs, close-set tapered rabbit ears, `#D5EAF2` cel contact shading, googly shock eyes, cheek-squish pinches, squash-and-stretch morph targets (`wide_chomp`, `mega_swallow_jaw`, `stuffed_bulging_cheeks`, `pancake_squashed_dome`, `cheek_pinched_stretch`, `cheek_squish_right`, `melted_puddle`), goose-egg bumps, blush hash lines, radial speed lines, phantom multi-arm slap fans, 3D glossy hearts, carrot mallets, teal massage cushions, and a 3/4 cozy duvet bed.
+- **Storybook Pastel Meadow Playground:** Smiling sun with orbiting rays, pastel rainbow, left sakura blossom tree with drifting petals, right carrot garden patch & heart signpost, upper-left checkered picnic blanket & basket, upper-right mini lily pond, fluttering butterflies, wildflowers, and reactive **Piyo** chick watching players move.
 - **Procedural 44.1kHz Cartoon Foley & Vocal SFX (`sfx.js`):** Cached Web Audio PCM buffers and resonant filters for wet lip-smack smooches, micro-fracture crunches, double-glottal gulps, coconut/timpani bonks, jaw-harp boings, slide-whistle pounces, mochi squishes, harp glissandos, and per-emote character voices, with a HUD mute toggle.
-- **Sticker-Book Lobby & Animated Character Select:** Live animated Rabbit + Smiley + Piyo welcome canvas banner, unique nicknames (`2-20` chars), pulsing `LOOKING` availability toggle, clickable friend list, and animated Character Select cards where the first click locks Spoiled Rabbit or Smiley.
+- **Heart-Framed Logo, Sticker-Book Lobby & Animated Character Select:** Live animated Smiley + Heart + Rabbit + Piyo welcome banner, Canvas-drawn friend avatars, unique nicknames (`2-20` chars), pulsing `LOOKING` availability toggle, clickable friend list, and animated Character Select cards (**Smiley** & **Spoiled Rabbit**).
 - **2.5D Meadow Stage & Reach System:** Smooth horizontal and vertical movement (`WASD` / Arrow keys) with depth scaling, elliptical ground shadows, a live HUD proximity bar + glowing reach halo, and playful local air whiffs when out of reach.
-- **12 Coupled Love Actions + 6 Solo Emotes:** Real-time "sooner press wins" clash arbitration (`110ms` overtake tiebreaker with a `140ms` comedic loser freeze `!` / sweat cue), synchronized over adaptive HTTP polling (`750ms` lobby / `250ms` select / `80ms` gameplay) with rolling min-RTT clock offset estimation.
-- **cPanel Split Deployment:** Frontend lives in `public/` (`public_html` or subdirectory) and private API/SQLite lives outside webroot in `love-bite-api/`.
+- **12 Coupled Love Actions + 6 Solo Emotes:** Deep multi-beat sticker animations (including wrap-around `BITE` with sky-blue drool & googly-eye shock, and 4-act `SWALLOW` with half-swallow + full-partner cheek imprints), real-time "sooner press wins" clash arbitration (`110ms` overtake tiebreaker with a `140ms` comedic loser freeze `!` / sweat cue), synchronized over adaptive HTTP polling (`750ms` lobby / `250ms` select / `80ms` gameplay) with rolling min-RTT clock offset estimation.
+- **cPanel Split Deployment:** Frontend lives in `public/` (`public_html` or subdirectory) and private API/SQLite lives outside webroot in `love-bite-api/` (internal folder/DB name preserved for backwards-compatible upgrades).
 
 ## Customizable Controls
 
@@ -52,14 +53,14 @@ love-bites/
 ├── public/                     # Public webroot (upload contents to public_html or a subfolder)
 │   ├── .htaccess               # MIME types (.js/.mjs/.css), Auth header forwarding, gzip, cache rules
 │   ├── api.php                 # Front controller locating love-bite-api/bootstrap.php
-│   ├── index.html              # SPA shell (Register, Lobby, Character Select, Game Stage)
-│   ├── css/app.css             # Die-cut sticker theme, arcade dock & responsive 16:9 stage framing
+│   ├── index.html              # SPA shell ("Smiley VS Rabbit" Register, Lobby, Select, Stage)
+│   ├── css/app.css             # Die-cut sticker theme, heart-VS logo, arcade dock & 16:9 stage
 │   └── js/
 │       ├── config/controls.js  # Editable keyboard mapping
-│       ├── engine/             # HiDPI loop, palette, ink renderer, morphs, camera, particles, PCM SFX
+│       ├── engine/             # HiDPI loop, palette, open-throat ink renderer, morphs, camera, particles, PCM SFX
 │       ├── characters/         # Spoiled Rabbit rig, Smiley rig, animated props
 │       ├── actions/            # 12 coupled action timelines, 6 emotes, clash ActionDirector
-│       ├── game/               # Meadow stage background, Piyo mascot & 2.5D GameWorld
+│       ├── game/               # Storybook meadow stage, Piyo mascot & 2.5D GameWorld
 │       ├── net/                # TransportAdapter contract, HttpPollingTransport, WebSocketTransport (planned)
 │       └── ui/                 # LobbyView, SelectView (live Canvas previews), HudView
 └── tests/                      # Automated verification suite (do not upload tests/ to public_html)

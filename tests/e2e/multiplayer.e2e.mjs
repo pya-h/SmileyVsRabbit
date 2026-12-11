@@ -176,7 +176,13 @@ test('Live two-player multiplayer E2E against php -S & WAL SQLite', async () => 
         const indexRes = await fetch(`${server.baseUrl}/`);
         assert.equal(indexRes.status, 200);
         const html = await indexRes.text();
-        assert.ok(html.includes('Love Bites') && html.includes('./js/main.js'));
+        assert.ok(
+            html.includes('Smiley')
+            && html.includes('VS')
+            && html.includes('Rabbit')
+            && html.includes('title-vs-heart')
+            && html.includes('./js/main.js'),
+        );
 
         const badRouteRes = await fetch(`${server.baseUrl}/api.php?r=missing/route`);
         assert.equal(badRouteRes.status, 404);

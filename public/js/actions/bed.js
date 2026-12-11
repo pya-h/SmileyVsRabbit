@@ -1,3 +1,4 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, easeOutBack, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
 import { drawBedBlanket, drawBedHeadboard } from '../characters/props.js';
@@ -78,19 +79,19 @@ export const BED_ACTION = {
         return {
             attackerPose,
             defenderPose,
-            cameraZoom: 1 + 0.05 * clampedBed,
+            cameraZoom: 1 + 0.055 * clampedBed,
             drawBehind: (c, inkW) => {
                 if (bedPop > 0.02) {
-                    drawBedHeadboard(c, 0, 8, clampedBed, inkW * 0.96);
+                    drawBedHeadboard(c, 0, 8 / CHARACTER_BASE_SCALE, clampedBed, inkW * 0.96);
                 }
             },
             drawFront: (c, inkW) => {
                 if (bedPop > 0.02 && blanketTuck > 0.02) {
-                    drawBedBlanket(c, 0, 18, clamp(blanketTuck, 0, 1), clampedBed, inkW * 0.96);
+                    drawBedBlanket(c, 0, 18 / CHARACTER_BASE_SCALE, clamp(blanketTuck, 0, 1), clampedBed, inkW * 0.96);
                 }
                 if (t >= 0.62 && t <= 0.84) {
                     c.save();
-                    c.translate(2, -148);
+                    c.translate(2 / CHARACTER_BASE_SCALE, -162 / CHARACTER_BASE_SCALE);
                     drawHeartShape(c, 17, PALETTE.HEART_PINK, inkW * 0.78);
                     c.restore();
                 }

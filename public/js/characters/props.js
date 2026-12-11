@@ -534,3 +534,125 @@ export function drawClashBangBadge(ctx, x, y, scale = 1, inkWidth = 2.9) {
 
     ctx.restore();
 }
+
+export function drawBiteDroolSplash(ctx, x, y, phase = 0, inkWidth = 2.6) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const hop = Math.sin(phase * Math.PI * 3) * 3;
+    // flying sky-blue outlined saliva drops + curved comic motion ticks matching Sptlee #027
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.72;
+    ctx.beginPath();
+    ctx.arc(-8, 6, 22, -Math.PI * 0.42, -Math.PI * 0.08);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-4, 8, 28, -Math.PI * 0.36, -Math.PI * 0.14);
+    ctx.stroke();
+
+    const drops = [
+        [18, -22 - hop, -0.45, 0.92],
+        [32, -5 + hop * 0.7, 0.28, 1.0],
+    ];
+    for (const [dx, dy, rot, sc] of drops) {
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.rotate(rot);
+        ctx.scale(sc, sc);
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.bezierCurveTo(7, -1, 7, 7, 0, 9);
+        ctx.bezierCurveTo(-7, 7, -7, -1, 0, -10);
+        ctx.closePath();
+        ctx.fillStyle = PALETTE.DROOL_BLUE;
+        ctx.fill();
+        ctx.lineWidth = inkWidth * 0.85;
+        ctx.stroke();
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+export function drawWrapBiteOverlay(ctx, x, y, clench = 0, inkWidth = 2.75) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const clampDrop = clench * 3;
+    // bold crimson biting jaw wedge + buck teeth visibly clamping Smiley's upper-left temple (001.gif + Sptlee #027)
+    const traceJaw = (c) => {
+        c.beginPath();
+        c.moveTo(-24, -14 + clampDrop);
+        c.bezierCurveTo(-4, -22 + clampDrop, 16, -12 + clampDrop, 20, 4 + clampDrop);
+        c.bezierCurveTo(6, 10 + clampDrop, -10, 6 + clampDrop, -20, -2 + clampDrop);
+        c.closePath();
+    };
+    traceJaw(ctx);
+    ctx.fillStyle = PALETTE.MOUTH_CAVITY;
+    ctx.fill();
+
+    ctx.save();
+    traceJaw(ctx);
+    ctx.clip();
+    ctx.fillStyle = PALETTE.TONGUE;
+    ctx.beginPath();
+    ctx.ellipse(-2, 4 + clampDrop, 18, 9, 0.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // rounded white bunny buck teeth biting down along upper lip rim
+    ctx.fillStyle = PALETTE.BODY_WHITE;
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.78;
+    ctx.beginPath();
+    ctx.moveTo(-10, -16 + clampDrop);
+    ctx.bezierCurveTo(-11, -7 + clampDrop, -2, -7 + clampDrop, -2, -13 + clampDrop);
+    ctx.bezierCurveTo(-2, -7 + clampDrop, 7, -7 + clampDrop, 6, -15 + clampDrop);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    traceJaw(ctx);
+    ctx.lineWidth = inkWidth * 0.96;
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.stroke();
+
+    // hugging white front paw gripping Smiley's lower-left side below cheek blush
+    ctx.fillStyle = PALETTE.BODY_WHITE;
+    ctx.beginPath();
+    ctx.moveTo(-26, 44);
+    ctx.quadraticCurveTo(-8, 42, 4, 46);
+    ctx.arc(4, 52, 5.8, -Math.PI / 2, Math.PI / 2);
+    ctx.quadraticCurveTo(-10, 56, -26, 55);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-24, 44);
+    ctx.quadraticCurveTo(-8, 42, 4, 46);
+    ctx.arc(4, 52, 5.8, -Math.PI / 2, Math.PI / 2);
+    ctx.quadraticCurveTo(-10, 56, -24, 55);
+    ctx.stroke();
+    ctx.restore();
+}
+
+export function drawSuctionLines(ctx, x, y, progress, inkWidth = 2.4) {
+    if (progress <= 0.02 || progress >= 1) {
+        return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth * 0.78;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = Math.sin(progress * Math.PI) * 0.85;
+    for (const [oy, curve] of [[-28, -10], [0, 0], [28, 10]]) {
+        const slide = (1 - progress) * 26;
+        ctx.beginPath();
+        ctx.moveTo(slide + 28, oy + curve);
+        ctx.quadraticCurveTo(slide + 8, oy, slide - 16, oy - curve * 0.4);
+        ctx.stroke();
+    }
+    ctx.restore();
+}

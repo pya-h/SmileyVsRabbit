@@ -1,3 +1,4 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, easeOutBack, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
 import { drawMassageCushion, drawSwayLines } from '../characters/props.js';
@@ -41,7 +42,7 @@ export const MASSAGE_ACTION = {
             zBias: 0,
             relX: lerp(-56, -8, active),
             relY: -4 * active,
-            offsetY: -32 * active + (pressDown + altPress) * 5 * active,
+            offsetY: -34 * active + (pressDown + altPress) * 5 * active,
             rotation: (0.10 + (pressDown - altPress) * 0.06) * active,
             expression: active > 0.25 ? 'happy' : 'idle',
             blushAlpha: 0.75 * active,
@@ -58,9 +59,9 @@ export const MASSAGE_ACTION = {
             zBias: 2,
             relX: lerp(56, 14, active),
             relY: 4 * active,
-            offsetY: 4 * active,
-            morph: { melted_puddle: 0.92 * active },
-            squashPuddle: 0.86 * active,
+            offsetY: 2 * active,
+            morph: { melted_puddle: 0.95 * active },
+            squashPuddle: 0.94 * active,
             scaleX: 1 + squishPulse,
             scaleY: 1 - squishPulse * 0.85,
             earAngleL: -0.25 * active,
@@ -79,17 +80,17 @@ export const MASSAGE_ACTION = {
             cameraZoom: 1 + 0.065 * active,
             drawBehind: (c, inkW) => {
                 if (cushionScale > 0.02) {
-                    drawMassageCushion(c, 12, 2, clamp(cushionScale, 0, 1), inkW * 0.96);
+                    drawMassageCushion(c, 12 / CHARACTER_BASE_SCALE, 2 / CHARACTER_BASE_SCALE, clamp(cushionScale, 0, 1), inkW * 0.96);
                 }
             },
             drawFront: (c, inkW) => {
                 if (active > 0.4 && (pressDown > 0.45 || altPress > 0.45)) {
-                    drawSwayLines(c, 18, 22, pressDown > altPress ? 1 : -1, inkW * 0.65);
+                    drawSwayLines(c, 18 / CHARACTER_BASE_SCALE, 22 / CHARACTER_BASE_SCALE, pressDown > altPress ? 1 : -1, inkW * 0.65);
                 }
                 if (active > 0.45) {
                     const pulse = 1 + (pressDown + altPress) * 0.14;
                     c.save();
-                    c.translate(-6, -158);
+                    c.translate(-6 / CHARACTER_BASE_SCALE, -178 / CHARACTER_BASE_SCALE);
                     c.scale(pulse, pulse);
                     drawHeartShape(c, 16, PALETTE.HEART_PINK, inkW * 0.76);
                     c.restore();

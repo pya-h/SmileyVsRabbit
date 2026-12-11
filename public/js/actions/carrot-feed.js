@@ -1,5 +1,7 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
+import { PALETTE } from '../engine/palette.js';
 import { drawFeedingCarrot } from '../characters/props.js';
 
 // Sptlee #012 -> #094 & RaniRabbit #117: playfully shove a plump orange carrot into partner's mouth until they puff & munch
@@ -39,25 +41,25 @@ export const CARROT_FEED_ACTION = {
 
         const attackerPose = {
             zBias: 0,
-            relX: lerp(-58, -48, active) + (t >= 0.20 && t < 0.42 ? poke * 8 : 0),
+            relX: lerp(-58, -54, active) + (t >= 0.20 && t < 0.42 ? poke * 8 : 0),
             rotation: 0.11 * active,
             expression: t >= 0.38 ? 'giggle' : 'happy',
             blushAlpha: 0.65 * active,
             blushHashes: t >= 0.38,
             armR: t < 0.44
-                ? { dx: lerp(33, 54, active), dy: lerp(-16, -54, active) }
+                ? { dx: lerp(33, 52, active), dy: lerp(-16, -54, active) }
                 : { dx: 36, dy: -28 },
             armL: { dx: -30, dy: -16 },
         };
 
         const defenderPose = {
             zBias: 2,
-            relX: lerp(58, 38, active),
+            relX: lerp(58, 40, active),
             rotation: t >= 0.24 && t < 0.44 ? -0.12 * poke : -0.04 * active,
             scaleX: stuffedPhase ? 1 + chew * 0.04 : 1,
             scaleY: stuffedPhase ? 1 - chew * 0.035 : 1,
             morph: {
-                stuffed_bulging_cheeks: stuffedPhase ? 0.45 + chew * 0.15 : 0,
+                stuffed_bulging_cheeks: stuffedPhase ? 0.52 + chew * 0.15 : 0,
             },
             // defender faces toward attacker (-dir), so +x in defender local face points right toward the carrot
             expression: stuffedPhase
@@ -79,7 +81,10 @@ export const CARROT_FEED_ACTION = {
                 if (t >= 0.06 && t < 0.38) {
                     const cx = lerp(-6, 16, poke);
                     const cy = lerp(-56, -65, poke);
-                    drawFeedingCarrot(c, cx, cy, -0.14, 0.96, inkW * 0.92);
+                    drawFeedingCarrot(c, cx / CHARACTER_BASE_SCALE, cy / CHARACTER_BASE_SCALE, -0.14, 0.96, inkW * 0.92);
+                } else if (stuffedPhase) {
+                    // flying crunchy carrot specks while munching (RaniRabbit #001)
+                    drawCarrotCrunchSpecks(c, 22 / CHARACTER_BASE_SCALE, -62 / CHARACTER_BASE_SCALE, chew, inkW * 0.65);
                 }
             },
         };
@@ -94,3 +99,18 @@ export const CARROT_FEED_ACTION = {
         };
     },
 };
+
+function drawCarrotCrunchSpecks(ctx, x, y, chew, inkWidth) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = PALETTE.CARROT_ORANGE;
+    ctx.strokeStyle = PALETTE.INK;
+    ctx.lineWidth = inkWidth;
+    for (const [dx, dy] of [[-18, -8 - chew * 7], [-24, 6 + chew * 4], [-10, 12 - chew * 5]]) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    }
+    ctx.restore();
+}

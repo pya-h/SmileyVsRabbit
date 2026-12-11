@@ -1,3 +1,4 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, easeOutBack, easeOutQuad, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
 import { drawGlossyGiantHeart, drawHeadSteamMushrooms } from '../characters/props.js';
@@ -88,7 +89,7 @@ export const HEART_THROW_ACTION = {
                             : 1.06 * (1 - windowT(t, 0.74, 0.84));
                     const hx = t < 0.28
                         ? -62
-                        : lerp(-62, 34, throwArc);
+                        : lerp(-62, 30, throwArc);
                     const hy = t < 0.28
                         ? lerp(-95, -132, clamp(hoist, 0, 1))
                         : lerp(-132, -82, throwArc) - Math.sin(throwArc * Math.PI) * 26;
@@ -101,8 +102,8 @@ export const HEART_THROW_ACTION = {
                     if (heartScale > 0.04) {
                         drawGlossyGiantHeart(
                             c,
-                            hx,
-                            hy,
+                            hx / CHARACTER_BASE_SCALE,
+                            hy / CHARACTER_BASE_SCALE,
                             heartScale,
                             hAngle,
                             1 - impactSquish,
@@ -114,7 +115,7 @@ export const HEART_THROW_ACTION = {
 
                 // twin puffing white head-steam mushrooms shooting up out of defender's head matching Sptlee #001
                 if (t >= 0.44 && t <= 0.84) {
-                    drawHeadSteamMushrooms(c, 62, -138, windowT(t, 0.44, 0.84), inkW * 0.82);
+                    drawHeadSteamMushrooms(c, 64 / CHARACTER_BASE_SCALE, -138 / CHARACTER_BASE_SCALE, windowT(t, 0.44, 0.84), inkW * 0.85);
                 }
             },
         };

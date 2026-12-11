@@ -49,6 +49,7 @@ import {
 import { ActionDirector, COUPLED_REGISTRY } from '../../public/js/actions/action-director.js';
 import { evaluateSoloEmote } from '../../public/js/actions/emotes.js';
 import { SfxEngine, synthesizeLibrarySamples } from '../../public/js/engine/sfx.js';
+import { StageBackground } from '../../public/js/game/stage-bg.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -215,7 +216,7 @@ test('Character rigs and props render across all expressions and morphs', () => 
     const rabbitExpressions = [
         'idle', 'happy', 'giggle', 'sleep', 'blink', 'kiss_pucker',
         'squint_pain', 'tantrum', 'dizzy', 'cry', 'shock', 'sulk',
-        'chomp_teeth', 'mega_swallow', 'carrot_stuffed',
+        'chomp_teeth', 'mega_swallow', 'half_swallow', 'stuffed', 'carrot_stuffed',
     ];
     for (const expression of rabbitExpressions) {
         const ctx = createMockCanvasCtx();
@@ -223,6 +224,7 @@ test('Character rigs and props render across all expressions and morphs', () => 
             expression,
             blushHashes: true,
             gooseBump: 0.8,
+            stuffedMini: { scale: 1 },
             morph: { wide_chomp: 0.5, pancake_squashed_dome: 0.3 },
         }, BASE_INK_WIDTH);
         assert.ok(ctx.ops.length > 20, `Rabbit ${expression} drew paths`);
@@ -232,7 +234,7 @@ test('Character rigs and props render across all expressions and morphs', () => 
         'idle', 'happy', 'giggle', 'sleep', 'blink', 'kiss_pucker',
         'tantrum', 'wavy_daze', 'dizzy', 'shock_sweat', 'cry', 'sulk',
         'giant_grin', 'toothy_stretch', 'chomp_latch', 'mega_swallow',
-        'carrot_stuffed',
+        'googly_shock', 'pinch_squint', 'stuffed', 'carrot_stuffed',
     ];
     for (const expression of smileyExpressions) {
         const ctx = createMockCanvasCtx();
@@ -240,10 +242,21 @@ test('Character rigs and props render across all expressions and morphs', () => 
             expression,
             blushAlpha: 0.8,
             droolSplash: true,
+            stuffedMini: { scale: 1 },
             morph: { cheek_pinched_stretch: 0.6 },
         }, BASE_INK_WIDTH);
         assert.ok(ctx.ops.length > 15, `Smiley ${expression} drew paths`);
     }
+
+    const stage = new StageBackground();
+    stage.update(0.5, 640);
+    stage.triggerPiyoReaction('happy');
+    stage.update(0.2, 640);
+    stage.triggerPiyoReaction('startled');
+    stage.update(0.2, 640);
+    const stageCtx = createMockCanvasCtx();
+    stage.drawBackdrop(stageCtx);
+    assert.ok(stageCtx.ops.length > 150, 'StageBackground drew rich storybook meadow');
 
     const propCtx = createMockCanvasCtx();
     drawCarrotMallet(propCtx, 0, 0, -0.4, 1);

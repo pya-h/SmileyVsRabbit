@@ -1,3 +1,4 @@
+import { CHARACTER_BASE_SCALE } from '../engine/constants.js';
 import { clamp, easeInOutCubic, easeOutElastic, easeOutQuad, lerp } from '../engine/morph.js';
 import { windowT } from '../engine/timeline.js';
 import {
@@ -37,24 +38,25 @@ export const HAMMER_ACTION = {
         const approach = easeInOutCubic(windowT(t, 0.05, 0.25));
         const active = approach * (1 - settle);
 
+        // attacker steps back slightly so the giant carrot stem stays clear of attacker's face (RaniRabbit #044)
         const attackerPose = {
             zBias: 0,
-            relX: lerp(-56, -54, active),
+            relX: lerp(-58, -72, active),
             offsetY: t < 0.32 ? -Math.sin(windowT(t, 0.04, 0.28) * Math.PI) * 26 : 0,
-            rotation: t < 0.23 ? -0.16 * windup : 0.15 * (1 - settle),
+            rotation: t < 0.23 ? -0.16 * windup : 0.14 * (1 - settle),
             expression: t >= 0.33 && t <= 0.8 ? 'giggle' : 'idle',
             blushHashes: t >= 0.33 && t <= 0.8,
             armR: t < 0.23
-                ? { dx: 20, dy: -74 }
-                : { dx: 36, dy: -56 },
+                ? { dx: 24, dy: -74 }
+                : { dx: 44, dy: -56 },
             armL: t < 0.35
-                ? { dx: 12, dy: -60 }
+                ? { dx: 16, dy: -58 }
                 : { dx: -30, dy: -16 },
         };
 
         const defenderPose = {
             zBias: 1,
-            relX: lerp(56, 40, active),
+            relX: lerp(58, 34, active),
             morph: { pancake_squashed_dome: clamp(squashWeight, 0, 1) },
             headY: 26 * clamp(squashWeight, 0, 1),
             expression: bonkHold
@@ -71,7 +73,7 @@ export const HAMMER_ACTION = {
             drawBehind: (c, inkW) => {
                 if (t >= 0.21 && t <= 0.42) {
                     const smearAlpha = 0.80 * (1 - windowT(t, 0.33, 0.42));
-                    drawSwingSmearArc(c, 8, -96, 114, -2.35, -0.25, smearAlpha, inkW * 0.75);
+                    drawSwingSmearArc(c, 8 / CHARACTER_BASE_SCALE, -96 / CHARACTER_BASE_SCALE, 108, -2.35, -0.25, smearAlpha, inkW * 0.75);
                 }
             },
             drawFront: (c, inkW) => {
@@ -81,10 +83,10 @@ export const HAMMER_ACTION = {
                     c.save();
                     c.globalAlpha = clamp(malletAlpha, 0, 1);
                     const malletX = t < 0.22
-                        ? lerp(-34, -22, windup)
+                        ? lerp(-36, -24, windup)
                         : t < 0.34
-                            ? lerp(-22, 38, swing)
-                            : 38;
+                            ? lerp(-24, 34, swing)
+                            : 34;
                     const malletY = t < 0.22
                         ? lerp(-136, -152, windup)
                         : t < 0.34
@@ -95,25 +97,27 @@ export const HAMMER_ACTION = {
                         : t < 0.34
                             ? lerp(-0.82, -1.52, swing)
                             : -1.52;
-                    drawCarrotMallet(c, malletX, malletY, malletAngle, 1.12, inkW * 0.96);
+                    drawCarrotMallet(c, malletX / CHARACTER_BASE_SCALE, malletY / CHARACTER_BASE_SCALE, malletAngle, 1.06, inkW * 0.96);
                     c.restore();
                 }
 
-                if (t >= 0.33 && t <= 0.60) {
-                    const p = windowT(t, 0.33, 0.60);
+                // 3 bold opaque cartoon steam plumes shooting upward from squashed dome (RaniRabbit #044)
+                if (t >= 0.33 && t <= 0.68) {
+                    const p = windowT(t, 0.33, 0.68);
+                    const fade = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
                     c.save();
-                    c.globalAlpha = 1 - p;
-                    c.translate(4, -96 - p * 22);
-                    drawSteamCloud(c, 18, inkW * 0.72);
-                    c.translate(32, -18);
-                    drawSteamCloud(c, 15, inkW * 0.68);
-                    c.translate(34, 14);
-                    drawSteamCloud(c, 21, inkW * 0.74);
+                    c.globalAlpha = clamp(fade, 0, 1);
+                    c.translate(-2 / CHARACTER_BASE_SCALE, (-94 - p * 18) / CHARACTER_BASE_SCALE);
+                    drawSteamCloud(c, 19, inkW * 0.82);
+                    c.translate(30, -18);
+                    drawSteamCloud(c, 15, inkW * 0.78);
+                    c.translate(34, 10);
+                    drawSteamCloud(c, 22, inkW * 0.85);
                     c.restore();
                 }
 
                 if (t >= 0.38 && t <= 0.84) {
-                    drawOrbitingDazeStars(c, 40, -134, t * Math.PI * 5, 4, inkW * 0.68);
+                    drawOrbitingDazeStars(c, 34 / CHARACTER_BASE_SCALE, -130 / CHARACTER_BASE_SCALE, t * Math.PI * 5, 4, inkW * 0.72);
                 }
             },
         };

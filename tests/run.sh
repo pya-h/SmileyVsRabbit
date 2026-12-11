@@ -16,4 +16,4 @@ php tests/php/unit_test.php
 echo "==> [3/3] Running Node JS unit & live multiplayer E2E tests..."
 node --test --test-reporter=spec tests/js/unit.test.mjs tests/e2e/multiplayer.e2e.mjs
 
-echo "==> All Love Bites checks passed!"
+echo "==> All Smiley VS Rabbit checks passed!"
