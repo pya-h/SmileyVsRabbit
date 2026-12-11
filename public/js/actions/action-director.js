@@ -1,0 +1,364 @@
+import {
+    ACTION_CATALOG,
+    BASE_INK_WIDTH,
+    CLASH_FREEZE_MS,
+    EMOTE_DURATION_MS,
+    WHIFF_DURATION_MS,
+} from '../engine/constants.js';
+import { clamp } from '../engine/morph.js';
+import { PALETTE } from '../engine/palette.js';
+import { drawClashBangBadge } from '../characters/props.js';
+import { KISS_ACTION } from './kiss.js';
+import { BITE_ACTION } from './bite.js';
+import { SWALLOW_ACTION } from './swallow.js';
+import { HIT_ACTION } from './hit.js';
+import { HAMMER_ACTION } from './hammer.js';
+import { HUG_ACTION } from './hug.js';
+import { BED_ACTION } from './bed.js';
+import { PINCH_ACTION } from './pinch.js';
+import { evaluateSoloEmote } from './emotes.js';
+
+export const COUPLED_REGISTRY = Object.freeze({
+    KISS: KISS_ACTION,
+    BITE: BITE_ACTION,
+    SWALLOW: SWALLOW_ACTION,
+    HIT: HIT_ACTION,
+    HAMMER: HAMMER_ACTION,
+    HUG: HUG_ACTION,
+    BED: BED_ACTION,
+    PINCH: PINCH_ACTION,
+});
+
+const HAPPY_PIYO_ACTIONS = new Set(['KISS', 'HUG', 'BED']);
+
+export class ActionDirector {
+    constructor({ sfx = null, particles = null, camera = null, stage = null } = {}) {
+        this.sfx = sfx;
+        this.particles = particles;
+        this.camera = camera;
+        this.stage = stage;
+
+        this.localPrediction = null;
+        this.localWhiff = null;
+        this.activeCoupled = null;
+        this.lastSeenActionSeq = 0;
+        this.lastSeenClashSeq = 0;
+        this.emoteCues = new Map();
+    }
+
+    reset() {
+        this.localPrediction = null;
+        this.localWhiff = null;
+        this.activeCoupled = null;
+        this.lastSeenActionSeq = 0;
+        this.lastSeenClashSeq = 0;
+        this.emoteCues.clear();
+    }
+
+    startLocalPrediction(actorPlayerId, actionId, startedClientMs) {
+        if (!COUPLED_REGISTRY[actionId] || this.activeCoupled) {
+            return;
+        }
+        const spec = ACTION_CATALOG[actionId];
+        this.localPrediction = {
+            actorPlayerId,
+            actionId,
+            startedMs: startedClientMs,
+            windupMs: spec ? spec.windupMs : 100,
+        };
+    }
+
+    startWhiff(actorPlayerId, actionId, startedMs) {
+        if (!COUPLED_REGISTRY[actionId]) {
+            return;
+        }
+        if (this.localPrediction?.actorPlayerId === actorPlayerId) {
+            this.localPrediction = null;
+        }
+        this.localWhiff = {
+            actorPlayerId,
+            actionId,
+            startedMs,
+            durationMs: WHIFF_DURATION_MS,
+        };
+        this.sfx?.playWhiff();
+    }
+
+    applyServerMatchState(matchSnapshot, localPlayer, partnerPlayer, localClockMs) {
+        if (!matchSnapshot || !matchSnapshot.activeAction) {
+            this.activeCoupled = null;
+            return;
+        }
+
+        const actionSeq = Number(matchSnapshot.actionSeq || 0);
+        const clashSeq = Number(matchSnapshot.clashSeq || 0);
+        const actionId = matchSnapshot.activeAction;
+        if (!COUPLED_REGISTRY[actionId]) {
+            return;
+        }
+
+        const startedNewAction = !this.activeCoupled || actionSeq !== this.lastSeenActionSeq;
+        if (startedNewAction) {
+            this.lastSeenActionSeq = actionSeq;
+            this.localPrediction = null;
+            this.localWhiff = null;
+
+            const actor = localPlayer?.id === matchSnapshot.actorPlayerId ? localPlayer : partnerPlayer;
+            const target = localPlayer?.id === matchSnapshot.targetPlayerId ? localPlayer : partnerPlayer;
+            const anchorX = actor && target ? (actor.worldX + target.worldX) * 0.5 : 640;
+            const anchorY = actor && target ? (actor.worldY + target.worldY) * 0.5 : 432;
+            const dir = actor && target ? (actor.worldX <= target.worldX ? 1 : -1) : 1;
+
+            this.activeCoupled = {
+                actionId,
+                actorPlayerId: matchSnapshot.actorPlayerId,
+                targetPlayerId: matchSnapshot.targetPlayerId,
+                startedMs: Number(matchSnapshot.actionStartedMs),
+                endsMs: Number(matchSnapshot.actionEndsMs),
+                hasClash: Boolean(matchSnapshot.interruptedPlayerId),
+                interruptedPlayerId: matchSnapshot.interruptedPlayerId ?? null,
+                interruptedAction: matchSnapshot.interruptedAction ?? null,
+                anchor: { x: anchorX, y: anchorY },
+                dir,
+                firedCues: new Set(),
+            };
+
+            this.stage?.triggerPiyoReaction(HAPPY_PIYO_ACTIONS.has(actionId) ? 'happy' : 'startled');
+        } else {
+            this.activeCoupled.endsMs = Number(matchSnapshot.actionEndsMs);
+            if (matchSnapshot.interruptedPlayerId) {
+                this.activeCoupled.hasClash = true;
+                this.activeCoupled.interruptedPlayerId = matchSnapshot.interruptedPlayerId;
+                this.activeCoupled.interruptedAction = matchSnapshot.interruptedAction;
+            }
+        }
+
+        if (clashSeq > this.lastSeenClashSeq && matchSnapshot.interruptedPlayerId) {
+            this.lastSeenClashSeq = clashSeq;
+            this.sfx?.playClashFreeze();
+            if (this.activeCoupled) {
+                const loser = localPlayer?.id === matchSnapshot.interruptedPlayerId ? localPlayer : partnerPlayer;
+                if (loser) {
+                    this.particles?.spawnSweatDrops(loser.worldX, loser.worldY - 70, 2);
+                }
+            }
+        }
+
+        if (this.activeCoupled && localClockMs >= this.activeCoupled.endsMs) {
+            this.activeCoupled = null;
+        }
+    }
+
+    evaluateFrame({ playersById, estServerNowMs, clientNowMs, worldScale = 1.0 }) {
+        const result = {
+            poses: new Map(),
+            drawBehind: null,
+            drawFront: null,
+            overlayBadges: [],
+            cameraZoom: 1.0,
+            cameraFocus: null,
+            isCoupledPlaying: false,
+        };
+
+        for (const [id, p] of playersById.entries()) {
+            result.poses.set(id, {
+                worldX: p.worldX,
+                worldY: p.worldY,
+                facing: p.facing,
+                scale: p.depthScale,
+                visible: true,
+                pose: { ...p.basePose },
+            });
+        }
+
+        if (this.activeCoupled) {
+            const active = this.activeCoupled;
+            if (estServerNowMs < active.endsMs) {
+                const freezeOffsetMs = active.hasClash ? CLASH_FREEZE_MS : 0;
+                const elapsedMs = estServerNowMs - active.startedMs;
+                const inClashFreeze = active.hasClash && elapsedMs < freezeOffsetMs;
+
+                const actor = playersById.get(active.actorPlayerId);
+                const target = playersById.get(active.targetPlayerId);
+                if (actor && target) {
+                    result.isCoupledPlaying = true;
+                    result.cameraFocus = active.anchor;
+
+                    if (inClashFreeze) {
+                        const modWin = COUPLED_REGISTRY[active.actionId];
+                        const modLose = COUPLED_REGISTRY[active.interruptedAction] || modWin;
+                        const freezeAlpha = clamp(elapsedMs / freezeOffsetMs, 0, 1);
+
+                        const winSnap = modWin.evaluateCoupled(0.08, {
+                            attackerKind: actor.character,
+                            defenderKind: target.character,
+                            anchor: active.anchor,
+                            dir: active.dir,
+                            once: () => {},
+                        });
+                        const loseSnap = modLose.evaluateWhiff(0.38, target.character);
+
+                        result.poses.set(actor.id, {
+                            worldX: active.anchor.x + active.dir * -56 * actor.depthScale,
+                            worldY: active.anchor.y,
+                            facing: active.dir,
+                            scale: actor.depthScale,
+                            visible: true,
+                            pose: { ...actor.basePose, ...winSnap.attackerPose },
+                        });
+                        result.poses.set(target.id, {
+                            worldX: active.anchor.x + active.dir * 56 * target.depthScale,
+                            worldY: active.anchor.y,
+                            facing: -active.dir,
+                            scale: target.depthScale,
+                            visible: true,
+                            pose: { ...target.basePose, ...loseSnap, blushAlpha: 0 },
+                        });
+                        result.cameraZoom = 1.04;
+                        result.overlayBadges.push((c) => {
+                            const badgeScale = 0.85 + Math.sin(freezeAlpha * Math.PI) * 0.25;
+                            drawClashBangBadge(
+                                c,
+                                active.anchor.x + active.dir * 56 * target.depthScale,
+                                active.anchor.y - 138 * target.depthScale,
+                                badgeScale,
+                                BASE_INK_WIDTH * 0.78,
+                            );
+                        });
+                        return result;
+                    }
+
+                    const activeSpanMs = Math.max(1, active.endsMs - active.startedMs - freezeOffsetMs);
+                    const t = clamp((elapsedMs - freezeOffsetMs) / activeSpanMs, 0, 1);
+                    const mod = COUPLED_REGISTRY[active.actionId];
+                    const evaluated = mod.evaluateCoupled(t, {
+                        attackerKind: actor.character,
+                        defenderKind: target.character,
+                        anchor: active.anchor,
+                        dir: active.dir,
+                        sfx: this.sfx,
+                        particles: this.particles,
+                        camera: this.camera,
+                        once: (cueKey, fn) => {
+                            if (!active.firedCues.has(cueKey)) {
+                                active.firedCues.add(cueKey);
+                                fn();
+                            }
+                        },
+                    });
+
+                    const avgScale = (actor.depthScale + target.depthScale) * 0.5;
+                    const atkRelX = evaluated.attackerPose.relX ?? -56;
+                    const defRelX = evaluated.defenderPose.relX ?? 56;
+                    const atkFlip = evaluated.attackerPose.flipFacing ?? 1;
+                    const defFlip = evaluated.defenderPose.flipFacing ?? 1;
+
+                    result.poses.set(actor.id, {
+                        worldX: active.anchor.x + active.dir * atkRelX * avgScale,
+                        worldY: active.anchor.y + (evaluated.attackerPose.relY ?? 0) * avgScale,
+                        facing: active.dir * atkFlip,
+                        scale: avgScale,
+                        visible: evaluated.attackerPose.visible !== false,
+                        pose: { ...actor.basePose, ...evaluated.attackerPose },
+                    });
+
+                    result.poses.set(target.id, {
+                        worldX: active.anchor.x + active.dir * defRelX * avgScale,
+                        worldY: active.anchor.y + (evaluated.defenderPose.relY ?? 0) * avgScale,
+                        facing: -active.dir * defFlip,
+                        scale: avgScale,
+                        visible: evaluated.defenderPose.visible !== false,
+                        pose: { ...target.basePose, ...evaluated.defenderPose },
+                    });
+
+                    result.cameraZoom = evaluated.cameraZoom ?? 1.0;
+
+                    if (evaluated.drawBehind) {
+                        result.drawBehind = (c) => {
+                            c.save();
+                            c.translate(active.anchor.x, active.anchor.y);
+                            c.scale(active.dir * avgScale * worldScale, avgScale * worldScale);
+                            evaluated.drawBehind(c, BASE_INK_WIDTH);
+                            c.restore();
+                        };
+                    }
+                    if (evaluated.drawFront) {
+                        result.drawFront = (c) => {
+                            c.save();
+                            c.translate(active.anchor.x, active.anchor.y);
+                            c.scale(active.dir * avgScale * worldScale, avgScale * worldScale);
+                            evaluated.drawFront(c, BASE_INK_WIDTH);
+                            c.restore();
+                        };
+                    }
+                    return result;
+                }
+            } else {
+                this.activeCoupled = null;
+            }
+        }
+
+        // local wind-up prediction before server ack
+        if (this.localPrediction) {
+            const p = playersById.get(this.localPrediction.actorPlayerId);
+            const mod = COUPLED_REGISTRY[this.localPrediction.actionId];
+            if (p && mod && clientNowMs - this.localPrediction.startedMs < this.localPrediction.windupMs + 160) {
+                const modPose = mod.evaluateWhiff(0.25, p.character);
+                const cur = result.poses.get(p.id);
+                if (cur) {
+                    cur.pose = { ...cur.pose, ...modPose };
+                }
+            } else {
+                this.localPrediction = null;
+            }
+        }
+
+        // local out-of-reach whiff
+        if (this.localWhiff) {
+            const elapsed = clientNowMs - this.localWhiff.startedMs;
+            const p = playersById.get(this.localWhiff.actorPlayerId);
+            const mod = COUPLED_REGISTRY[this.localWhiff.actionId];
+            if (p && mod && elapsed < this.localWhiff.durationMs) {
+                const t = clamp(elapsed / this.localWhiff.durationMs, 0, 1);
+                const whiffPose = mod.evaluateWhiff(t, p.character);
+                const cur = result.poses.get(p.id);
+                if (cur) {
+                    cur.pose = { ...cur.pose, ...whiffPose };
+                }
+            } else {
+                this.localWhiff = null;
+            }
+        }
+
+        // non-blocking solo emotes
+        for (const [id, p] of playersById.entries()) {
+            if (p.emote && p.emoteUntilMs > estServerNowMs) {
+                const startMs = p.emoteUntilMs - EMOTE_DURATION_MS;
+                const t = clamp((estServerNowMs - startMs) / EMOTE_DURATION_MS, 0, 1);
+                const emoteMod = evaluateSoloEmote(p.emote, t, p.character);
+                const cur = result.poses.get(id);
+                if (cur) {
+                    cur.pose = { ...cur.pose, ...emoteMod };
+                }
+                const cueTag = `${id}:${p.emote}:${p.emoteUntilMs}`;
+                if (p.emote === 'BLOW_HEART' && t >= 0.2 && !this.emoteCues.has(cueTag)) {
+                    this.emoteCues.set(cueTag, true);
+                    this.sfx?.playSmooch();
+                    this.particles?.spawn('heart', {
+                        x: p.worldX + p.facing * 48,
+                        y: p.worldY - 102,
+                        vx: p.facing * 125,
+                        vy: -44,
+                        scale: 1.25,
+                        lifeMs: 900,
+                    });
+                } else if ((p.emote === 'WAVE' || p.emote === 'CRY') && !this.emoteCues.has(cueTag)) {
+                    this.emoteCues.set(cueTag, true);
+                    this.sfx?.playEmote();
+                }
+            }
+        }
+
+        return result;
+    }
+}
